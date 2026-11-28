@@ -27,7 +27,7 @@ textarea{min-height:130px;resize:vertical}input:focus,select:focus,textarea:focu
 .check{display:flex;align-items:flex-start;gap:10px;font-size:15px;color:#d0d0d0;line-height:1.35}
 .check input{width:17px;height:17px;min-height:17px;margin:2px 0 0;accent-color:#fff;flex:none}
 .submit{margin-top:28px;width:100%;min-height:56px;border:1px solid #fff;background:#fff;color:#000;font:600 16px "IBM Plex Sans Condensed","Arial Narrow","Liberation Sans Narrow",Arial,sans-serif;letter-spacing:.04em;cursor:pointer}
-.submit:hover{background:#000;color:#fff}.privacy{font-size:13px;line-height:1.5;color:#888;margin-top:13px}
+.submit:hover{background:#000;color:#fff}.privacy{font-size:13px;line-height:1.5;color:#888;margin-top:13px}.policy-links{margin-top:30px!important;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:18px;flex-wrap:wrap}.policy-links a{color:#aaa}.policy-links a:hover{color:#fff}
 #form-error{color:#ddd}
 .success{display:none;margin:20px 0 60px;border:1px solid #777;padding:30px}.success h2{font-size:30px;font-weight:500;margin:0 0 10px}.success p{color:#ccc;font-size:18px;line-height:1.5;margin:0}
 footer{border-top:1px solid var(--line);padding:20px 0;color:#888;font-size:13px}
@@ -107,7 +107,7 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#888;font-size:13px
 <option value="1" data-i18n="apply.change1">1 — Very resistant to change</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" data-i18n="apply.change5">5 — Neutral / adaptable with support</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10" data-i18n="apply.change10">10 — Highly open to change</option>
 </select></div>
 <p class="privacy" id="form-error" role="alert" aria-live="assertive" hidden></p>
-<button class="submit" type="submit" data-i18n="apply.submit">Submit application ↗</button>
+<button class="submit" type="submit" data-i18n="apply.submit">Submit application</button>
 <p class="privacy" data-i18n="apply.privacy">Your application and appointment request will be sent to Consilium for review. Your selected time is not confirmed until Consilium accepts the request.</p>
 </form>
 <section class="success" id="success" role="status" aria-live="polite">
@@ -118,7 +118,7 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#888;font-size:13px
 <p id="success-reference" style="margin-top:18px;color:#fff;font-weight:500"></p>
 </section>
 </main>
-<footer><div class="container"><span data-i18n="footer.tag">Consilium · Market intelligence. Precise planning. Execution. Results.</span><span> · <a href="privacy-policy.html" data-i18n="nav.privacy">Privacy Policy</a> · <a href="terms-of-use.html" data-i18n="nav.terms">Terms of Use</a> · <a href="cookie-policy.html" data-i18n="nav.cookies">Cookie Policy</a> · <a href="advisory-disclaimer.html" data-i18n="nav.disclaimer">Advisory Disclaimer</a></span></div></footer>
+<footer><div class="container"><span data-i18n="footer.tag">Consilium · Market intelligence. Precise planning. Execution. Results.</span><div class="policy-links"><a href="privacy-policy.html" data-i18n="nav.privacy">Privacy Policy</a><a href="terms-of-use.html" data-i18n="nav.terms">Terms of Use</a></div></div></footer>
 <script src="i18n.js" defer></script>
 <script src="calendar.js" defer></script>
 <script src="apply.js" defer></script>

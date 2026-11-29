@@ -60,7 +60,7 @@
   function setSubmitting(value) {
     isSubmitting = value;
     submitButton.disabled = value;
-    submitButton.textContent = value ? t('apply.submitting', 'Submitting…') : t('apply.submit', 'Submit application ↗');
+    submitButton.textContent = value ? t('apply.submitting', 'Submitting…') : t('apply.submit', 'Submit application');
   }
 
   function serverMessage(data, status) {

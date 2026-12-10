@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Share your ultimate objective with us.">
+<title>Apply to us</title>
+<link rel="stylesheet" href="calendar.css">
+<link rel="stylesheet" href="policies.css">
+<style>
+:root{--bg:#000;--fg:#fff;--muted:#aaa;--line:#303030;--max:900px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans Condensed","Arial Narrow","Liberation Sans Narrow",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}.container{width:min(var(--max),calc(100% - 40px));margin:auto}
+header{height:82px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:600;letter-spacing:.09em;text-transform:uppercase}.star{width:27px;height:27px}
+.back{font-size:14px;color:#bbb}.intro{padding:62px 0 32px}.label{font-size:12px;text-transform:uppercase;letter-spacing:.18em;color:#999}
+h1{font-size:clamp(42px,7vw,70px);line-height:1.02;letter-spacing:-.035em;font-weight:500;margin:15px 0}
+.intro p{font-size:19px;line-height:1.5;color:#bdbdbd;font-weight:300;max-width:650px;margin:0}
+form{padding:28px 0 60px}.section-title{font-size:22px;font-weight:500;margin:30px 0 17px;padding-top:23px;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:19px 20px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}
+label,.field-label{font-size:14px;color:#e4e4e4;font-weight:500}
+input,select,textarea{width:100%;min-height:48px;background:#090909;color:#fff;border:1px solid #444;border-radius:0;padding:12px 13px;font:400 16px "IBM Plex Sans Condensed","Arial Narrow","Liberation Sans Narrow",Arial,sans-serif;outline:none}
+textarea{min-height:130px;resize:vertical}input:focus,select:focus,textarea:focus{border-color:#fff}::placeholder{color:#777}
+.hint{font-size:13px;color:#888;margin:0}
+.check-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.check{display:flex;align-items:flex-start;gap:10px;font-size:15px;color:#d0d0d0;line-height:1.35}
+.check input{width:17px;height:17px;min-height:17px;margin:2px 0 0;accent-color:#fff;flex:none}
+.submit{margin-top:28px;width:100%;min-height:56px;border:1px solid #fff;background:#fff;color:#000;font:600 16px "IBM Plex Sans Condensed","Arial Narrow","Liberation Sans Narrow",Arial,sans-serif;letter-spacing:.04em;cursor:pointer}
+.submit:hover{background:#000;color:#fff}.privacy{font-size:13px;line-height:1.5;color:#888;margin-top:13px}.policy-links{margin-top:30px!important;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:18px;flex-wrap:wrap}.policy-links a{color:#aaa}.policy-links a:hover{color:#fff}
+#form-error{color:#ddd}
+.success{display:none;margin:20px 0 60px;border:1px solid #777;padding:30px}.success h2{font-size:30px;font-weight:500;margin:0 0 10px}.success p{color:#ccc;font-size:18px;line-height:1.5;margin:0}
+footer{border-top:1px solid var(--line);padding:20px 0;color:#888;font-size:13px}
+@media(max-width:620px){.container{width:calc(100% - 32px)}header{height:72px}.brand{font-size:18px}.star{width:24px;height:24px}.intro{padding-top:45px}.grid,.check-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.section-title{margin-top:25px}}
+</style>
+</head>
+<body>
+<header class="container">
+<a class="brand" href="/" aria-label="Consilium home"><svg class="star" viewBox="0 0 100 100" role="img" aria-label="Eight-point star"><path d="M50 0 L59 39 L84 16 L66 43 L100 50 L66 57 L84 84 L59 61 L50 100 L41 61 L16 84 L34 57 L0 50 L34 43 L16 16 L41 39 Z" fill="#fff"/></svg><span>Consilium</span></a>
+<a class="back" href="/" data-i18n="nav.back">← Back to homepage</a>
+</header>
+<main class="container">
+<section class="intro">
+<div class="label" data-i18n="apply.label">Application</div>
+<h1 data-i18n="apply.title">What are you working towards?</h1>
+<p data-i18n="apply.intro">Tell us about your objectives, where you are today, in addition to where you wanna be; Every application is reviewed.</p>
+</section>
+<form id="application-form" action="/api/applications" method="POST">
+<h2 class="section-title"><span data-i18n="apply.section1">01 / About you</span></h2>
+<div class="grid">
+<div class="field"><label for="name" data-i18n="apply.fullName">Full name *</label><input id="name" name="name" autocomplete="name" required data-i18n-placeholder="apply.fullNamePlaceholder" placeholder="Your full name"></div>
+<div class="field"><label for="email" data-i18n="apply.email">Email address *</label><input id="email" name="email" type="email" autocomplete="email" required data-i18n-placeholder="apply.emailPlaceholder" placeholder="you@example.com"></div>
+<div class="field"><label for="phone" data-i18n="apply.phone">Phone number *</label><input id="phone" name="phone" type="tel" autocomplete="tel" required data-i18n-placeholder="apply.phonePlaceholder" placeholder="Include country code, e.g. +212"></div>
+<div class="field"><label for="country" data-i18n="apply.country">Country *</label><select id="country" name="country" autocomplete="country-name" required><option value="" data-i18n="apply.selectCountry">Select your country</option></select></div>
+<div class="field"><label for="city" data-i18n="apply.city">City *</label><input id="city" name="city" autocomplete="address-level2" required data-i18n-placeholder="apply.cityPlaceholder" placeholder="Your city"></div>
+<div class="field"><label for="website" data-i18n="apply.reference">Website, LinkedIn, or reference page</label><input id="website" name="reference_url" type="url" data-i18n-placeholder="apply.referencePlaceholder" placeholder="https://"></div>
+<div class="field full"><label for="type" data-i18n="apply.type">Which best describes you? *</label>
+<select id="type" name="applicant_type" required>
+<option value="" data-i18n="apply.selectApplicant">Select applicant type</option>
+<option data-i18n="type.aspiring">Just starting / aspiring entrepreneur</option><option data-i18n="type.founder">Entrepreneur / founder</option><option data-i18n="type.small">Small business</option><option data-i18n="type.micro">Microbusiness / small firm</option><option data-i18n="type.established">Established company</option><option data-i18n="type.holding">Parent company / holding company</option><option data-i18n="type.investor">Investor</option><option data-i18n="type.startup">Startup / venture team</option><option data-i18n="type.professional">Professional / independent expert</option><option data-i18n="type.other">Other</option>
+</select></div>
+<div class="field full"><label for="market" data-i18n="apply.industry">Industry or market</label><input id="market" name="industry_market" data-i18n-placeholder="apply.industryPlaceholder" placeholder="e.g. technology, finance, retail, healthcare, infrastructure"></div>
+</div>
+<h2 class="section-title"><span data-i18n="apply.section2">02 / Your objectives</span></h2>
+<p class="hint" data-i18n="apply.selectMany">Select as many as apply.</p>
+<div class="check-grid" style="margin-top:16px">
+<label class="check"><input type="checkbox" name="objectives[]" value="Business growth"><span data-i18n="obj.growth">Business growth</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="Sales and revenue"><span data-i18n="obj.sales">Sales and revenue</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="Guidance and strategic advisory"><span data-i18n="obj.advisory">Guidance and strategic advisory</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="Startup development"><span data-i18n="obj.startup">Startup development</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="Acquisition or exit"><span data-i18n="obj.exit">Acquisition or exit</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="High-ROI opportunities"><span data-i18n="obj.roi">High-ROI opportunities</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="New opportunities" data-i18n="obj.opportunities">Discovering new opportunities</label>
+<label class="check"><input type="checkbox" name="objectives[]" value="Connections and network"><span data-i18n="obj.network">Connections and network</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="Market research and intelligence"><span data-i18n="obj.intelligence">Market research and intelligence</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="Planning and execution"><span data-i18n="obj.execution">Planning and execution</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="Investment evaluation"><span data-i18n="obj.investment">Investment evaluation</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="International expansion"><span data-i18n="obj.international">International expansion</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="Partnerships"><span data-i18n="obj.partnerships">Partnerships</span></label>
+<label class="check"><input type="checkbox" name="objectives[]" value="Other objective"><span data-i18n="obj.otherLabel">Other</span></label>
+</div>
+<div class="grid" style="margin-top:24px">
+<div class="field full"><label for="working-toward" data-i18n="apply.working">Tell us about your objectives, your most ambitious dream. *</label><textarea id="working-toward" name="working_toward" required data-i18n-placeholder="apply.workingPlaceholder" placeholder="Describe it in full detail, including your current circumstances, events and challenges, where you are right now, in addition to where you wanna be."></textarea></div>
+<div class="field full"><label for="additional" data-i18n="apply.additional">Anything else we should know? (optional)</label><textarea id="additional" name="additional_context" data-i18n-placeholder="apply.additionalPlaceholder" placeholder="Share any useful context, links, or timing."></textarea></div>
+</div>
+
+<h2 class="section-title"><span data-i18n="apply.section3">03 / Appointment availability</span></h2>
+<p class="hint" style="font-size:14px;line-height:1.5;margin:0 0 12px" data-i18n="calendar.selectTime">Select an available appointment time.</p>
+<div class="booking-calendar" id="booking-calendar" aria-label="Choose an appointment date and time">
+  <div class="cal-top"><div class="cal-month" id="cal-month" data-i18n="calendar.loadingCalendar">Loading calendar…</div><div class="cal-nav"><button type="button" id="cal-prev" aria-label="Previous month" data-i18n-aria="calendar.prev">‹</button><button type="button" id="cal-next" aria-label="Next month" data-i18n-aria="calendar.next">›</button></div></div>
+  <div class="cal-weekdays" aria-hidden="true"><span data-weekday="1">MON</span><span data-weekday="2">TUE</span><span data-weekday="3">WED</span><span data-weekday="4">THU</span><span data-weekday="5">FRI</span><span data-weekday="6">SAT</span><span data-weekday="0">SUN</span></div>
+  <div class="cal-days" id="cal-days"></div>
+  <p class="cal-prompt" id="cal-prompt" data-i18n="calendar.prompt">Select a date to view available times.</p>
+  <div class="cal-slots" id="cal-slots"></div>
+  <p class="cal-status" id="cal-status" role="status" aria-live="polite" data-i18n="calendar.timezone">All times are shown in Casablanca time (Africa/Casablanca).</p>
+  <p class="cal-selected" id="cal-selected" hidden></p>
+</div>
+<input type="hidden" name="appointment_date" id="appointment-date" required>
+<input type="hidden" name="appointment_time" id="appointment-time" required>
+<input type="text" name="website" id="website-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px">
+<input type="hidden" name="submission_nonce" id="submission-nonce">
+<input type="hidden" name="applicant_timezone" id="applicant-timezone">
+<h2 class="section-title"><span data-i18n="apply.section4">04 / Your approach to change</span></h2>
+<div class="field full"><label for="change-ability" data-i18n="apply.change">What is your ability to accept change? *</label>
+<select id="change-ability" name="ability_to_accept_change" required>
+<option value="" data-i18n="apply.changeSelect">Choose a rating from 1 to 10</option>
+<option value="1" data-i18n="apply.change1">1 — Very resistant to change</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" data-i18n="apply.change5">5 — Neutral / adaptable with support</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10" data-i18n="apply.change10">10 — Highly open to change</option>
+</select></div>
+<p class="privacy" id="form-error" role="alert" aria-live="assertive" hidden></p>
+<button class="submit" type="submit" data-i18n="apply.submit">Submit application</button>
+<p class="privacy" data-i18n="apply.privacy">Your application and appointment request will be sent to Consilium for review. Your selected time is not confirmed until Consilium accepts the request.</p>
+</form>
+<section class="success" id="success" role="status" aria-live="polite">
+<h2 data-i18n="success.title">APPLICATION RECEIVED.</h2>
+<p data-i18n="success.thanks">Thank you for applying to Consilium.</p>
+<p data-i18n="success.review">Your application has been successfully submitted and is currently under review. Our team will review your information and get back to you shortly.</p>
+<p data-i18n="success.appointment">Your appointment request is not confirmed yet. We will contact you regarding the requested time.</p>
+<p id="success-reference" style="margin-top:18px;color:#fff;font-weight:500"></p>
+</section>
+</main>
+<footer><div class="container"><span data-i18n="footer.tag">Intelligence. Precision. Execution. Results.</span><div class="policy-links"><a href="privacy-policy.html" data-i18n="nav.privacy">Privacy Policy</a><a href="terms-of-use.html" data-i18n="nav.terms">Terms of Use</a></div></div></footer>
+<script src="i18n.js" defer></script>
+<script src="calendar.js" defer></script>
+<script src="apply.js" defer></script>
+<script>
+/* Keep the submit button text-only, even if a translation adds a decorative arrow. */
+document.addEventListener("DOMContentLoaded", function () {
+  const submitButton = document.querySelector("#application-form button[type='submit']");
+  if (!submitButton) return;
+
+  const removeTrailingIcon = function () {
+    const original = submitButton.textContent || "";
+    const cleaned = original.replace(/[\\s\\uFE0E\\uFE0F]*(?:\\p{Extended_Pictographic}|↗|➚|➜|➡|🡕)+[\\s\\uFE0E\\uFE0F]*$/u, "").trim();
+    if (cleaned !== original.trim()) submitButton.textContent = cleaned;
+  };
+
+  removeTrailingIcon();
+  const observer = new MutationObserver(removeTrailingIcon);
+  observer.observe(submitButton, { childList: true, characterData: true, subtree: true });
+});
+</script>
+</body>
+</html>

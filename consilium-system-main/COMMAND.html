@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Consilium — Command Center</title><link rel="stylesheet" href="command.css"></head>
+<body>
+<section id="login" class="login"><div class="lcard"><svg class="star" viewBox="0 0 100 100"><path d="M50 0 L59 39 L84 16 L66 43 L100 50 L66 57 L84 84 L59 61 L50 100 L41 61 L16 84 L34 57 L0 50 L34 43 L16 16 L41 39 Z"/></svg><h1>Command Center</h1><p class="muted">Private access</p>
+<form id="lf"><input id="pw" type="password" placeholder="Administrator password" autocomplete="current-password" required><button class="btn primary">Sign in</button><p id="lm" class="neg"></p></form></div></section>
+<div id="app" hidden>
+<aside><div class="brand"><svg class="star" viewBox="0 0 100 100"><path d="M50 0 L59 39 L84 16 L66 43 L100 50 L66 57 L84 84 L59 61 L50 100 L41 61 L16 84 L34 57 L0 50 L34 43 L16 16 L41 39 Z"/><span>CONSILIUM</span></svg></div>
+<nav id="nav"></nav><div class="side-foot"><button class="btn" id="theme">Dark / Light</button><button class="btn" id="out">Log out</button></div></aside>
+<main><header><div><h1 id="title"></h1><p class="muted live"><i class="dot"></i><span id="upd">Live</span></p></div>
+<div class="filters" id="filters" hidden><select id="range"><option value="all">All time</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select>
+<select id="bucket"><option value="minute">1 min</option><option value="hour">1 hour</option><option value="day" selected>1 day</option><option value="week">1 week</option><option value="month">1 month</option></select></div></header>
+<div id="view"></div></main>
+<div id="bd" class="backdrop"></div><div id="dr" class="drawer"><div class="dh"><b>Profile</b><button class="btn" id="dx">Close</button></div><div id="dc"></div></div></div>
+<script src="command.js"></script></body></html>

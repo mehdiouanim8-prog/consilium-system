@@ -1,4 +1,4 @@
-import { handleCommand } from './os.js';
+import { handleCommand, handleMeta } from './os.js';
 const TIME_ZONE = 'Africa/Casablanca';
 const ADMIN_EMAIL = 'consilium.consultinghq@gmail.com';
 const SLOT_MINUTES = 45;
@@ -98,6 +98,10 @@ async function handleApi(request, env, ctx, url) {
     assertAllowedOrigin(request, env, false);
     await enforceRateLimit(request, env, 'application-submit', 6, 60 * 60);
     return handleApplicationSubmission(request, env);
+  }
+
+  if (path === '/api/webhooks/meta' && (method === 'GET' || method === 'POST')) {
+    return handleMeta(request, env);
   }
 
   if (path === '/api/webhooks/resend' && method === 'POST') {

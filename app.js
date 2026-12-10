@@ -1,3 +1,4 @@
+import { handleCommand } from './os.js';
 const TIME_ZONE = 'Africa/Casablanca';
 const ADMIN_EMAIL = 'consilium.consultinghq@gmail.com';
 const SLOT_MINUTES = 45;
@@ -54,7 +55,7 @@ export default {
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('Referrer-Policy', 'no-referrer');
     headers.set('X-Frame-Options', 'DENY');
-    if (url.pathname.toLowerCase().endsWith('admindashboardconsilium.html')) {
+    if (/(admindashboardconsilium|command)\.html$/i.test(url.pathname)) {
       headers.set('Cache-Control', 'no-store');
       headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'");
     } else if (url.pathname === '/') {
@@ -676,6 +677,8 @@ async function handleAdminLogout(request, env) {
 }
 
 async function handleAdminRoutes(request, env, url, path, method, session) {
+  const command = await handleCommand(request, env, url, path, method);
+  if (command) return command;
   if (path === '/api/admin/applications' && method === 'GET') {
     await enforceRateLimit(request, env, 'admin-read', 180, 60);
     return listApplications(request, env, url);

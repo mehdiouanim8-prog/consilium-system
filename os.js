@@ -96,6 +96,8 @@ async function upsertItem(env, i) {
 }
 
 const EU = encodeURIComponent;
+const metaVersion = (env) => { const v = String(env.META_GRAPH_VERSION || 'v27.0').trim().replace(/^v/i, ''); return /^\d+\.\d+$/.test(v) ? `v${v}` : 'v27.0'; };
+const linkedinVersion = (env) => { const v = String(env.LINKEDIN_VERSION || '202611').replace(/[^0-9]/g, ''); return /^\d{6}$/.test(v) ? v : '202611'; };
 const keyOf = async (env) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cc-vault:' + (env.CC_SECRET || env.ADMIN_PASSWORD || ''))), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (env, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyOf(env), new TextEncoder().encode(JSON.stringify(o)))); return btoa(String.fromCharCode(...iv, ...ct)); };
 const unseal = async (env, s) => { try { const b = Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await keyOf(env), b.slice(12)))); } catch { return null; } };
@@ -119,7 +121,7 @@ const signState = async (env, o) => { const p = b64u(JSON.stringify(o)); return 
 async function readState(env, s) {
   const [p, sig] = String(s || '').split('.');
   if (!p || !sig || sig !== await hmac(stateKey(env), p)) return null;
-  try { const o = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/'))); return Date.now() - o.t < 600000 ? o : null; } catch { return null; }
+  try { const o = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/'))); const age = Date.now() - Number(o.t); return Number.isFinite(age) && age >= -30000 && age < 600000 ? o : null; } catch { return null; }
 }
 async function connections(env) {
   const [meta, li, tok, am, al, ap] = await Promise.all([getC(env, 'conn:meta'), getC(env, 'conn:linkedin'), webhookToken(env), appCreds(env, 'meta'), appCreds(env, 'linkedin'), appCreds(env, 'apollo')]);
@@ -148,37 +150,77 @@ async function connAction(request, env, action) {
   if (!app.id || !app.secret) return bad('Save the app credentials first.');
   const state = await signState(env, { p, o: origin, t: Date.now() }), redirect = `${origin}/api/oauth/${p}/callback`;
   const url = p === 'meta'
-    ? `https://www.facebook.com/v21.0/dialog/oauth?client_id=${EU(app.id)}&redirect_uri=${EU(redirect)}&state=${EU(state)}&response_type=code&scope=${EU('pages_show_list,pages_read_engagement,pages_messaging,pages_manage_metadata,instagram_basic,instagram_manage_messages,instagram_manage_insights')}`
+    ? `https://www.facebook.com/${metaVersion(env)}/dialog/oauth?client_id=${EU(app.id)}&redirect_uri=${EU(redirect)}&state=${EU(state)}&response_type=code&scope=${EU('pages_show_list,pages_read_engagement,pages_messaging,pages_manage_metadata,instagram_basic,instagram_manage_messages,instagram_manage_insights')}`
     : `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${EU(app.id)}&redirect_uri=${EU(redirect)}&state=${EU(state)}&scope=${EU('r_organization_social rw_organization_admin')}`;
   return out({ url });
 }
 export async function handleOAuth(request, env, p) {
-  const q = new URL(request.url).searchParams, st = await readState(env, q.get('state'));
-  if (!st || st.p !== p) return new Response('Invalid or expired connection request. Start again from Connections.', { status: 400 });
+  const q = new URL(request.url).searchParams;
+  const st = await readState(env, q.get('state'));
+  if (!st || st.p !== p || !/^https:\/\//i.test(st.o || '')) {
+    return new Response('Invalid or expired connection request. Start again from Connections.', { status: 400 });
+  }
   const back = (m) => new Response(null, { status: 302, headers: { Location: st.o + '/COMMAND.html#' + m, 'Cache-Control': 'no-store' } });
-  const code = q.get('code'); if (q.get('error') || !code) return back('error-denied');
+  const code = q.get('code');
+  if (q.get('error') || !code) return back('error-denied');
   const app = await appCreds(env, p), redirect = `${st.o}/api/oauth/${p}/callback`;
   try {
+    if (!app.id || !app.secret) throw new Error('app_credentials_missing');
     if (p === 'meta') {
-      const j = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
-      const short = await j(`https://graph.facebook.com/v21.0/oauth/access_token?client_id=${EU(app.id)}&redirect_uri=${EU(redirect)}&client_secret=${EU(app.secret)}&code=${EU(code)}`);
-      const long = await j(`https://graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${EU(app.id)}&client_secret=${EU(app.secret)}&fb_exchange_token=${EU(short.access_token)}`);
-      const pg = await j(`https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=25&access_token=${EU(long.access_token)}`);
-      const pages = (pg.data || []).map((x) => ({ id: x.id, name: x.name, token: x.access_token, ig_id: x.instagram_business_account?.id || '', ig_user: x.instagram_business_account?.username || '' }));
+      const version = metaVersion(env);
+      const j = async (u, o) => {
+        const r = await fetch(u, o);
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || data.error) {
+          const e = new Error('meta_api_rejected'); e.providerStatus = r.status; e.providerCode = data.error?.code; throw e;
+        }
+        return data;
+      };
+      const short = await j(`https://graph.facebook.com/${version}/oauth/access_token?client_id=${EU(app.id)}&redirect_uri=${EU(redirect)}&client_secret=${EU(app.secret)}&code=${EU(code)}`);
+      if (!short.access_token) throw new Error('meta_short_token_missing');
+      const long = await j(`https://graph.facebook.com/${version}/oauth/access_token?grant_type=fb_exchange_token&client_id=${EU(app.id)}&client_secret=${EU(app.secret)}&fb_exchange_token=${EU(short.access_token)}`);
+      const pg = await j(`https://graph.facebook.com/${version}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=25&access_token=${EU(long.access_token || short.access_token)}`);
+      const pages = (pg.data || []).filter((x) => x.id && x.access_token).map((x) => ({ id: String(x.id), name: x.name || 'Facebook Page', token: x.access_token, ig_id: x.instagram_business_account?.id || '', ig_user: x.instagram_business_account?.username || '' }));
       if (!pages.length) return back('error-nopages');
       await setC(env, 'conn:meta', { pages, active: pages[0].id });
-      for (const x of pages) await fetch(`https://graph.facebook.com/v21.0/${x.id}/subscribed_apps`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `subscribed_fields=messages,messaging_postbacks&access_token=${EU(x.token)}` }).catch(() => null);
+      for (const x of pages) {
+        const r = await fetch(`https://graph.facebook.com/${version}/${x.id}/subscribed_apps`, {
+          method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `subscribed_fields=messages,messaging_postbacks&access_token=${EU(x.token)}`
+        }).catch(() => null);
+        if (!r || !r.ok) console.warn('Meta Page webhook subscription failed:', x.id, r ? r.status : 'network_error');
+      }
     } else {
-      const r = await fetch('https://www.linkedin.com/oauth/v2/accessToken', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `grant_type=authorization_code&code=${EU(code)}&redirect_uri=${EU(redirect)}&client_id=${EU(app.id)}&client_secret=${EU(app.secret)}` });
-      if (!r.ok) throw new Error('token');
-      const t = await r.json(), H = { Authorization: `Bearer ${t.access_token}`, 'LinkedIn-Version': '202411', 'X-Restli-Protocol-Version': '2.0.0' };
-      const acl = await (await fetch('https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED', { headers: H })).json();
+      const r = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+        body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirect, client_id: app.id, client_secret: app.secret }).toString()
+      });
+      const t = await r.json().catch(() => ({}));
+      if (!r.ok || !t.access_token) {
+        const e = new Error('linkedin_token_exchange_failed'); e.providerStatus = r.status; throw e;
+      }
+      const H = { Authorization: `Bearer ${t.access_token}`, 'LinkedIn-Version': linkedinVersion(env), 'X-Restli-Protocol-Version': '2.0.0', Accept: 'application/json' };
+      const aclResponse = await fetch('https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED&start=0&count=100', { headers: H });
+      const acl = await aclResponse.json().catch(() => ({}));
+      if (!aclResponse.ok) {
+        const e = new Error('linkedin_organization_lookup_failed'); e.providerStatus = aclResponse.status; throw e;
+      }
       const orgs = [];
-      for (const e of (acl.elements || []).slice(0, 5)) { const id = String(e.organization || '').split(':').pop(); const o = await (await fetch(`https://api.linkedin.com/rest/organizations/${id}`, { headers: H })).json().catch(() => ({})); orgs.push({ id, name: o.localizedName || 'Organization ' + id }); }
+      for (const e of (acl.elements || []).slice(0, 20)) {
+        const id = String(e.organizationTarget || e.organization || '').split(':').pop();
+        if (!/^\d+$/.test(id)) continue;
+        const orgResponse = await fetch(`https://api.linkedin.com/rest/organizations/${EU(id)}`, { headers: H });
+        const o = await orgResponse.json().catch(() => ({}));
+        if (orgResponse.ok) orgs.push({ id, name: o.localizedName || o.name?.localized?.en_US || 'Organization ' + id });
+      }
       if (!orgs.length) return back('error-noorgs');
       await setC(env, 'conn:linkedin', { token: t.access_token, expires_at: new Date(Date.now() + (t.expires_in || 5184000) * 1000).toISOString(), orgs, active: orgs[0].id });
     }
-  } catch { return back('error-' + p); }
+  } catch (error) {
+    console.warn('OAuth callback failed:', p, error?.message || 'unknown_error', error?.providerStatus || '');
+    return back('error-' + p);
+  }
   return back('connected');
 }
 let status = {};
@@ -191,24 +233,25 @@ async function feed(env, url) {
   if (!last || Date.now() - new Date(last).getTime() > 5 * 60 * 1000 || url.searchParams.get('refresh') === '1') {
     const g = (u) => fetch(u).then(async (r) => ({ ok: r.ok, code: r.status, j: r.ok ? await r.json() : null })).catch(() => ({ ok: false, code: 0 }));
     if (page) {
-      const r = await g(`https://graph.facebook.com/v21.0/${page.id}/posts?fields=id,message,created_time,permalink_url,shares,reactions.summary(true).limit(0),comments.summary(true).limit(0)&limit=25&access_token=${EU(page.token)}`);
+      const r = await g(`https://graph.facebook.com/${metaVersion(env)}/${page.id}/posts?fields=id,message,created_time,permalink_url,shares,reactions.summary(true).limit(0),comments.summary(true).limit(0)&limit=25&access_token=${EU(page.token)}`);
       if (!r.ok) status.facebook = `Facebook refused the request (${r.code}). Reconnect in Connections.`;
       else { for (const x of r.j.data || []) await upsertItem(env, { platform: 'facebook', ref: x.id, author: 'Your page', text: x.message || '(media post)', url: x.permalink_url, likes: x.reactions?.summary?.total_count, comments: x.comments?.summary?.total_count, shares: x.shares?.count, occurred_at: iso(x.created_time) }); status.facebook = 'ok'; }
       for (const pl of page.ig_id ? ['messenger', 'instagram'] : ['messenger']) {
-        const c = await g(`https://graph.facebook.com/v21.0/${page.id}/conversations?platform=${pl}&fields=messages.limit(5){id,message,from,created_time}&limit=15&access_token=${EU(page.token)}`);
+        const conversationOwner = pl === 'instagram' ? page.ig_id : page.id;
+        const c = await g(`https://graph.facebook.com/${metaVersion(env)}/${conversationOwner}/conversations?platform=${pl}&fields=messages.limit(5){id,message,from,created_time}&limit=15&access_token=${EU(page.token)}`);
         if (!c.ok) { if (pl === 'messenger') status.messenger = `Messenger refused the request (${c.code}). Messaging permission may need approval.`; continue; }
         if (pl === 'messenger') status.messenger = 'ok';
         for (const cv of c.j.data || []) for (const m of cv.messages?.data || []) if (m.message) await upsertItem(env, { platform: pl, ref: 'msg:' + m.id, kind: 'message', author: m.from?.name || m.from?.username || 'Contact', text: m.message, occurred_at: iso(m.created_time) });
       }
       if (page.ig_id) {
-        const r2 = await g(`https://graph.facebook.com/v21.0/${page.ig_id}/media?fields=id,caption,timestamp,permalink,like_count,comments_count&limit=25&access_token=${EU(page.token)}`);
+        const r2 = await g(`https://graph.facebook.com/${metaVersion(env)}/${page.ig_id}/media?fields=id,caption,timestamp,permalink,like_count,comments_count&limit=25&access_token=${EU(page.token)}`);
         if (!r2.ok) status.instagram = `Instagram refused the request (${r2.code}). Reconnect in Connections.`;
         else { for (const m of r2.j.data || []) await upsertItem(env, { platform: 'instagram', ref: 'post:' + m.id, author: 'Your account', text: m.caption || '(media post)', url: m.permalink, likes: m.like_count, comments: m.comments_count, occurred_at: iso(m.timestamp) }); status.instagram = 'ok'; }
       }
     }
     if (org) {
       try {
-        const r = await fetch(`https://api.linkedin.com/rest/organizationalEntityShareStatistics?q=organizationalEntity&organizationalEntity=${EU('urn:li:organization:' + org.id)}`, { headers: { Authorization: `Bearer ${org.token}`, 'LinkedIn-Version': '202411', 'X-Restli-Protocol-Version': '2.0.0' } });
+        const r = await fetch(`https://api.linkedin.com/rest/organizationalEntityShareStatistics?q=organizationalEntity&organizationalEntity=${EU('urn:li:organization:' + org.id)}`, { headers: { Authorization: `Bearer ${org.token}`, 'LinkedIn-Version': linkedinVersion(env), 'X-Restli-Protocol-Version': '2.0.0' } });
         if (!r.ok) status.linkedin = `LinkedIn refused the request (${r.status}). Reconnect in Connections.`;
         else { const s = ((await r.json()).elements || [])[0]?.totalShareStatistics || {}; await upsertItem(env, { platform: 'linkedin', ref: 'account', author: 'Company page', text: 'All company posts, lifetime totals', impressions: s.impressionCount, clicks: s.clickCount, likes: s.likeCount, comments: s.commentCount, shares: s.shareCount, occurred_at: new Date().toISOString() }); status.linkedin = 'ok'; }
       } catch { status.linkedin = 'Could not reach LinkedIn.'; }

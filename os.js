@@ -13,12 +13,14 @@ const bad = (message, status = 400) => new Response(JSON.stringify({ ok: false, 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
 
 export async function handleCommand(request, env, url, path, method) {
-  const m = path.match(/^\/api\/admin\/cc\/(summary|feed|find|send-email|activities|contracts|staff|prospects|invoices|expenses)(?:\/([^/]+))?(?:\/(delete))?$/);
+  const m = path.match(/^\/api\/admin\/cc\/(summary|feed|find|connections|connect|disconnect|app-creds|meta-page|send-email|activities|contracts|staff|prospects|invoices|expenses)(?:\/([^/]+))?(?:\/(delete))?$/);
   if (!m) return null;
   const [, name, id, action] = m;
   if (name === 'summary' && method === 'GET') return summary(env, url);
   if (name === 'feed' && method === 'GET') return feed(env, url);
   if (name === 'find' && method === 'POST') return find(request, env);
+  if (name === 'connections' && method === 'GET') return connections(env);
+  if (['connect', 'disconnect', 'app-creds', 'meta-page'].includes(name) && method === 'POST') return connAction(request, env, name);
   if (name === 'send-email' && method === 'POST') return sendEmail(request, env);
   const t = T[name];
   if (!t) return null;
@@ -92,27 +94,122 @@ async function upsertItem(env, i) {
     ON CONFLICT (platform, ref) DO UPDATE SET text = excluded.text, impressions = excluded.impressions, clicks = excluded.clicks, likes = excluded.likes, comments = excluded.comments, shares = excluded.shares, fetched_at = excluded.fetched_at`)
     .bind(i.platform, String(i.ref), i.kind || 'post', String(i.author || '').slice(0, 120), String(i.text || '').slice(0, 2000), /^https:\/\//.test(i.url || '') ? i.url : '', num(i.impressions), num(i.clicks), num(i.likes), num(i.comments), num(i.shares), i.occurred_at || '', new Date().toISOString()).run();
 }
+
+const EU = encodeURIComponent;
+const keyOf = async (env) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cc-vault:' + (env.CC_SECRET || env.ADMIN_PASSWORD || ''))), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const seal = async (env, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyOf(env), new TextEncoder().encode(JSON.stringify(o)))); return btoa(String.fromCharCode(...iv, ...ct)); };
+const unseal = async (env, s) => { try { const b = Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await keyOf(env), b.slice(12)))); } catch { return null; } };
+const getC = async (env, k) => { const r = (await env.DB.prepare('SELECT data FROM connections WHERE key = ?').bind(k).all()).results[0]; return r ? unseal(env, r.data) : null; };
+const setC = async (env, k, o) => { await env.DB.prepare('INSERT INTO connections (key, data, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at').bind(k, await seal(env, o), new Date().toISOString()).run(); };
+async function appCreds(env, p) {
+  const d = (await getC(env, 'app:' + p)) || {};
+  if (p === 'meta') return { id: d.id || env.META_APP_ID, secret: d.secret || env.META_APP_SECRET };
+  if (p === 'linkedin') return { id: d.id || env.LINKEDIN_CLIENT_ID, secret: d.secret || env.LINKEDIN_CLIENT_SECRET };
+  return { key: d.key || env.APOLLO_API_KEY };
+}
+async function webhookToken(env) {
+  if (env.META_VERIFY_TOKEN) return env.META_VERIFY_TOKEN;
+  let w = await getC(env, 'webhook');
+  if (!w) { w = { token: [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('') }; await setC(env, 'webhook', w); }
+  return w.token;
+}
+const b64u = (s) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const stateKey = (env) => (env.CC_SECRET || env.ADMIN_PASSWORD || '') + ':state';
+const signState = async (env, o) => { const p = b64u(JSON.stringify(o)); return p + '.' + await hmac(stateKey(env), p); };
+async function readState(env, s) {
+  const [p, sig] = String(s || '').split('.');
+  if (!p || !sig || sig !== await hmac(stateKey(env), p)) return null;
+  try { const o = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/'))); return Date.now() - o.t < 600000 ? o : null; } catch { return null; }
+}
+async function connections(env) {
+  const [meta, li, tok, am, al, ap] = await Promise.all([getC(env, 'conn:meta'), getC(env, 'conn:linkedin'), webhookToken(env), appCreds(env, 'meta'), appCreds(env, 'linkedin'), appCreds(env, 'apollo')]);
+  return out({ meta: { app: !!(am.id && am.secret), connected: !!meta, pages: (meta?.pages || []).map((p) => ({ id: p.id, name: p.name, ig: p.ig_user || '' })), active: meta?.active || '' },
+    linkedin: { app: !!(al.id && al.secret), connected: !!li, orgs: li?.orgs || [], active: li?.active || '', expires: li?.expires_at || '' }, apollo: { ready: !!ap.key }, webhook: { token: tok } });
+}
+async function connAction(request, env, action) {
+  let b; try { b = await request.json(); } catch { return bad('Invalid JSON.'); }
+  const p = String(b.platform || '');
+  if (action === 'meta-page') {
+    const m = await getC(env, 'conn:meta');
+    if (!m || !m.pages.some((x) => x.id === b.id)) return bad('Unknown page.');
+    m.active = b.id; await setC(env, 'conn:meta', m);
+    await env.DB.prepare("DELETE FROM feed_items WHERE platform IN ('facebook','instagram','messenger')").run();
+    return out({});
+  }
+  if (!['meta', 'linkedin', 'apollo'].includes(p)) return bad('Unknown platform.');
+  if (action === 'app-creds') {
+    const rec = p === 'apollo' ? { key: String(b.key || '').trim() } : { id: String(b.id || '').trim(), secret: String(b.secret || '').trim() };
+    if (!Object.values(rec).every(Boolean)) return bad('All fields are required.');
+    await setC(env, 'app:' + p, rec); return out({});
+  }
+  if (action === 'disconnect') { await env.DB.prepare('DELETE FROM connections WHERE key = ?').bind(p === 'apollo' ? 'app:apollo' : 'conn:' + p).run(); return out({}); }
+  const origin = request.headers.get('Origin') || '', app = await appCreds(env, p);
+  if (!origin) return bad('Missing origin.');
+  if (!app.id || !app.secret) return bad('Save the app credentials first.');
+  const state = await signState(env, { p, o: origin, t: Date.now() }), redirect = `${origin}/api/oauth/${p}/callback`;
+  const url = p === 'meta'
+    ? `https://www.facebook.com/v21.0/dialog/oauth?client_id=${EU(app.id)}&redirect_uri=${EU(redirect)}&state=${EU(state)}&response_type=code&scope=${EU('pages_show_list,pages_read_engagement,pages_messaging,pages_manage_metadata,instagram_basic,instagram_manage_messages,instagram_manage_insights')}`
+    : `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${EU(app.id)}&redirect_uri=${EU(redirect)}&state=${EU(state)}&scope=${EU('r_organization_social rw_organization_admin')}`;
+  return out({ url });
+}
+export async function handleOAuth(request, env, p) {
+  const q = new URL(request.url).searchParams, st = await readState(env, q.get('state'));
+  if (!st || st.p !== p) return new Response('Invalid or expired connection request. Start again from Connections.', { status: 400 });
+  const back = (m) => new Response(null, { status: 302, headers: { Location: st.o + '/COMMAND.html#' + m, 'Cache-Control': 'no-store' } });
+  const code = q.get('code'); if (q.get('error') || !code) return back('error-denied');
+  const app = await appCreds(env, p), redirect = `${st.o}/api/oauth/${p}/callback`;
+  try {
+    if (p === 'meta') {
+      const j = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
+      const short = await j(`https://graph.facebook.com/v21.0/oauth/access_token?client_id=${EU(app.id)}&redirect_uri=${EU(redirect)}&client_secret=${EU(app.secret)}&code=${EU(code)}`);
+      const long = await j(`https://graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${EU(app.id)}&client_secret=${EU(app.secret)}&fb_exchange_token=${EU(short.access_token)}`);
+      const pg = await j(`https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=25&access_token=${EU(long.access_token)}`);
+      const pages = (pg.data || []).map((x) => ({ id: x.id, name: x.name, token: x.access_token, ig_id: x.instagram_business_account?.id || '', ig_user: x.instagram_business_account?.username || '' }));
+      if (!pages.length) return back('error-nopages');
+      await setC(env, 'conn:meta', { pages, active: pages[0].id });
+      for (const x of pages) await fetch(`https://graph.facebook.com/v21.0/${x.id}/subscribed_apps`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `subscribed_fields=messages,messaging_postbacks&access_token=${EU(x.token)}` }).catch(() => null);
+    } else {
+      const r = await fetch('https://www.linkedin.com/oauth/v2/accessToken', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `grant_type=authorization_code&code=${EU(code)}&redirect_uri=${EU(redirect)}&client_id=${EU(app.id)}&client_secret=${EU(app.secret)}` });
+      if (!r.ok) throw new Error('token');
+      const t = await r.json(), H = { Authorization: `Bearer ${t.access_token}`, 'LinkedIn-Version': '202411', 'X-Restli-Protocol-Version': '2.0.0' };
+      const acl = await (await fetch('https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED', { headers: H })).json();
+      const orgs = [];
+      for (const e of (acl.elements || []).slice(0, 5)) { const id = String(e.organization || '').split(':').pop(); const o = await (await fetch(`https://api.linkedin.com/rest/organizations/${id}`, { headers: H })).json().catch(() => ({})); orgs.push({ id, name: o.localizedName || 'Organization ' + id }); }
+      if (!orgs.length) return back('error-noorgs');
+      await setC(env, 'conn:linkedin', { token: t.access_token, expires_at: new Date(Date.now() + (t.expires_in || 5184000) * 1000).toISOString(), orgs, active: orgs[0].id });
+    }
+  } catch { return back('error-' + p); }
+  return back('connected');
+}
 let status = {};
 async function feed(env, url) {
-  const cfg = { linkedin: !!(env.LINKEDIN_ACCESS_TOKEN && env.LINKEDIN_ORG_ID), instagram: !!(env.IG_USER_ID && env.IG_ACCESS_TOKEN), facebook: !!(env.FB_PAGE_ID && env.FB_PAGE_TOKEN), messaging: !!(env.META_VERIFY_TOKEN && env.META_APP_SECRET), discovery: !!env.APOLLO_API_KEY };
+  const meta = await getC(env, 'conn:meta'), li = await getC(env, 'conn:linkedin'), mapp = await appCreds(env, 'meta');
+  const page = meta ? (meta.pages.find((x) => x.id === meta.active) || meta.pages[0]) : (env.FB_PAGE_ID && env.FB_PAGE_TOKEN ? { id: env.FB_PAGE_ID, token: env.FB_PAGE_TOKEN, ig_id: env.IG_USER_ID || '' } : null);
+  const org = li ? { id: li.active, token: li.token } : (env.LINKEDIN_ORG_ID && env.LINKEDIN_ACCESS_TOKEN ? { id: env.LINKEDIN_ORG_ID, token: env.LINKEDIN_ACCESS_TOKEN } : null);
+  const cfg = { facebook: !!page, messenger: !!page, instagram: !!(page && page.ig_id), linkedin: !!org, messaging: !!mapp.secret, discovery: !!(await appCreds(env, 'apollo')).key };
   const last = (await env.DB.prepare("SELECT MAX(fetched_at) AS t FROM feed_items WHERE kind = 'post'").all()).results[0]?.t;
   if (!last || Date.now() - new Date(last).getTime() > 5 * 60 * 1000 || url.searchParams.get('refresh') === '1') {
     const g = (u) => fetch(u).then(async (r) => ({ ok: r.ok, code: r.status, j: r.ok ? await r.json() : null })).catch(() => ({ ok: false, code: 0 }));
-    const T = encodeURIComponent;
-    if (cfg.facebook) {
-      const r = await g(`https://graph.facebook.com/v21.0/${env.FB_PAGE_ID}/posts?fields=id,message,created_time,permalink_url,shares,reactions.summary(true).limit(0),comments.summary(true).limit(0)&limit=25&access_token=${T(env.FB_PAGE_TOKEN)}`);
-      if (!r.ok) status.facebook = `Facebook refused the request (${r.code}). Check the page token.`;
-      else { for (const p of r.j.data || []) await upsertItem(env, { platform: 'facebook', ref: p.id, author: 'Your page', text: p.message || '(media post)', url: p.permalink_url, likes: p.reactions?.summary?.total_count, comments: p.comments?.summary?.total_count, shares: p.shares?.count, occurred_at: iso(p.created_time) }); status.facebook = 'ok'; }
+    if (page) {
+      const r = await g(`https://graph.facebook.com/v21.0/${page.id}/posts?fields=id,message,created_time,permalink_url,shares,reactions.summary(true).limit(0),comments.summary(true).limit(0)&limit=25&access_token=${EU(page.token)}`);
+      if (!r.ok) status.facebook = `Facebook refused the request (${r.code}). Reconnect in Connections.`;
+      else { for (const x of r.j.data || []) await upsertItem(env, { platform: 'facebook', ref: x.id, author: 'Your page', text: x.message || '(media post)', url: x.permalink_url, likes: x.reactions?.summary?.total_count, comments: x.comments?.summary?.total_count, shares: x.shares?.count, occurred_at: iso(x.created_time) }); status.facebook = 'ok'; }
+      for (const pl of page.ig_id ? ['messenger', 'instagram'] : ['messenger']) {
+        const c = await g(`https://graph.facebook.com/v21.0/${page.id}/conversations?platform=${pl}&fields=messages.limit(5){id,message,from,created_time}&limit=15&access_token=${EU(page.token)}`);
+        if (!c.ok) { if (pl === 'messenger') status.messenger = `Messenger refused the request (${c.code}). Messaging permission may need approval.`; continue; }
+        if (pl === 'messenger') status.messenger = 'ok';
+        for (const cv of c.j.data || []) for (const m of cv.messages?.data || []) if (m.message) await upsertItem(env, { platform: pl, ref: 'msg:' + m.id, kind: 'message', author: m.from?.name || m.from?.username || 'Contact', text: m.message, occurred_at: iso(m.created_time) });
+      }
+      if (page.ig_id) {
+        const r2 = await g(`https://graph.facebook.com/v21.0/${page.ig_id}/media?fields=id,caption,timestamp,permalink,like_count,comments_count&limit=25&access_token=${EU(page.token)}`);
+        if (!r2.ok) status.instagram = `Instagram refused the request (${r2.code}). Reconnect in Connections.`;
+        else { for (const m of r2.j.data || []) await upsertItem(env, { platform: 'instagram', ref: 'post:' + m.id, author: 'Your account', text: m.caption || '(media post)', url: m.permalink, likes: m.like_count, comments: m.comments_count, occurred_at: iso(m.timestamp) }); status.instagram = 'ok'; }
+      }
     }
-    if (cfg.instagram) {
-      const r = await g(`https://graph.facebook.com/v21.0/${env.IG_USER_ID}/media?fields=id,caption,timestamp,permalink,like_count,comments_count&limit=25&access_token=${T(env.IG_ACCESS_TOKEN)}`);
-      if (!r.ok) status.instagram = `Instagram refused the request (${r.code}). Check the token.`;
-      else { for (const m of r.j.data || []) await upsertItem(env, { platform: 'instagram', ref: 'post:' + m.id, author: 'Your account', text: m.caption || '(media post)', url: m.permalink, likes: m.like_count, comments: m.comments_count, occurred_at: iso(m.timestamp) }); status.instagram = 'ok'; }
-    }
-    if (cfg.linkedin) {
+    if (org) {
       try {
-        const r = await fetch(`https://api.linkedin.com/rest/organizationalEntityShareStatistics?q=organizationalEntity&organizationalEntity=${T('urn:li:organization:' + env.LINKEDIN_ORG_ID)}`, { headers: { Authorization: `Bearer ${env.LINKEDIN_ACCESS_TOKEN}`, 'LinkedIn-Version': '202411', 'X-Restli-Protocol-Version': '2.0.0' } });
-        if (!r.ok) status.linkedin = `LinkedIn refused the request (${r.status}). Check the token and permissions.`;
+        const r = await fetch(`https://api.linkedin.com/rest/organizationalEntityShareStatistics?q=organizationalEntity&organizationalEntity=${EU('urn:li:organization:' + org.id)}`, { headers: { Authorization: `Bearer ${org.token}`, 'LinkedIn-Version': '202411', 'X-Restli-Protocol-Version': '2.0.0' } });
+        if (!r.ok) status.linkedin = `LinkedIn refused the request (${r.status}). Reconnect in Connections.`;
         else { const s = ((await r.json()).elements || [])[0]?.totalShareStatistics || {}; await upsertItem(env, { platform: 'linkedin', ref: 'account', author: 'Company page', text: 'All company posts, lifetime totals', impressions: s.impressionCount, clicks: s.clickCount, likes: s.likeCount, comments: s.commentCount, shares: s.shareCount, occurred_at: new Date().toISOString() }); status.linkedin = 'ok'; }
       } catch { status.linkedin = 'Could not reach LinkedIn.'; }
     }
@@ -137,15 +234,16 @@ async function summary(env, url) {
   return out({ bucket, stages, sources, apps, feedSeries, prospectSeries, plat, msg24: Number(msg[0].n) });
 }
 async function find(request, env) {
-  if (!env.APOLLO_API_KEY) return bad('Client discovery is not connected. Add APOLLO_API_KEY in Railway.', 503);
+  const key = (await appCreds(env, 'apollo')).key;
+  if (!key) return bad('Client discovery is not connected. Add the provider key in Connections.', 503);
   let b; try { b = await request.json(); } catch { return bad('Invalid JSON.'); }
-  const list = (x) => String(x || '').split(',').map((v) => v.trim()).filter(Boolean).slice(0, 10);
+  const arr = (x) => (Array.isArray(x) ? x.map((v) => String(v).slice(0, 60)).slice(0, 12) : []);
   const body = { per_page: 25, page: 1 };
-  if (list(b.titles).length) body.person_titles = list(b.titles);
-  if (String(b.keywords || '').trim()) body.q_keywords = String(b.keywords).slice(0, 200);
+  if (arr(b.titles).length) body.person_titles = arr(b.titles);
+  if (arr(b.industries).length) body.q_organization_keyword_tags = arr(b.industries).map((x) => x.toLowerCase());
   if (String(b.country || '').trim()) body.person_locations = [String(b.country).slice(0, 80)];
   if (String(b.size || '').trim()) body.organization_num_employees_ranges = [String(b.size).slice(0, 20)];
-  const r = await fetch('https://api.apollo.io/api/v1/mixed_people/api_search', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': env.APOLLO_API_KEY }, body: JSON.stringify(body) }).catch(() => null);
+  const r = await fetch('https://api.apollo.io/api/v1/mixed_people/api_search', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key }, body: JSON.stringify(body) }).catch(() => null);
   if (!r || !r.ok) return bad(`The discovery provider refused the request (${r ? r.status : 'no connection'}). Check the key and plan.`, 502);
   const yf = Number(b.yearFrom) || 0, yt = Number(b.yearTo) || 9999;
   const rows = ((await r.json()).people || []).map((p) => ({ name: [p.first_name, p.last_name || p.last_name_obfuscated].filter(Boolean).join(' '), role: p.title || '', company: p.organization?.name || '', founded: p.organization?.founded_year || '', website: p.organization?.website_url || '', linkedin: p.linkedin_url || '' }))
@@ -154,15 +252,15 @@ async function find(request, env) {
 }
 const hmac = async (secret, data) => { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(data)))].map((x) => x.toString(16).padStart(2, '0')).join(''); };
 export async function handleMeta(request, env) {
-  const url = new URL(request.url);
+  const url = new URL(request.url), secret = (await appCreds(env, 'meta')).secret;
   if (request.method === 'GET') {
-    if (env.META_VERIFY_TOKEN && url.searchParams.get('hub.mode') === 'subscribe' && url.searchParams.get('hub.verify_token') === env.META_VERIFY_TOKEN) return new Response(url.searchParams.get('hub.challenge') || '', { status: 200 });
+    if (url.searchParams.get('hub.mode') === 'subscribe' && url.searchParams.get('hub.verify_token') === await webhookToken(env)) return new Response(url.searchParams.get('hub.challenge') || '', { status: 200 });
     return new Response('Forbidden', { status: 403 });
   }
-  if (!env.META_APP_SECRET) return new Response('Not configured', { status: 503 });
+  if (!secret) return new Response('Not configured', { status: 503 });
   const raw = await request.text();
   if (raw.length > 1000000) return new Response('Too large', { status: 413 });
-  const want = 'sha256=' + await hmac(env.META_APP_SECRET, raw), got = request.headers.get('x-hub-signature-256') || '';
+  const want = 'sha256=' + await hmac(secret, raw), got = request.headers.get('x-hub-signature-256') || '';
   let diff = want.length ^ got.length; for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (got.charCodeAt(i) || 0);
   if (diff) return new Response('Bad signature', { status: 401 });
   let body; try { body = JSON.parse(raw); } catch { return new Response('Bad JSON', { status: 400 }); }

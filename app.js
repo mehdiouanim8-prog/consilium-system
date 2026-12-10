@@ -1,4 +1,4 @@
-import { handleCommand, handleMeta } from './os.js';
+import { handleCommand, handleMeta, handleOAuth } from './os.js';
 const TIME_ZONE = 'Africa/Casablanca';
 const ADMIN_EMAIL = 'consilium.consultinghq@gmail.com';
 const SLOT_MINUTES = 45;
@@ -102,6 +102,11 @@ async function handleApi(request, env, ctx, url) {
 
   if (path === '/api/webhooks/meta' && (method === 'GET' || method === 'POST')) {
     return handleMeta(request, env);
+  }
+
+  const oauth = path.match(/^\/api\/oauth\/(meta|linkedin)\/callback$/);
+  if (oauth && method === 'GET') {
+    return handleOAuth(request, env, oauth[1]);
   }
 
   if (path === '/api/webhooks/resend' && method === 'POST') {

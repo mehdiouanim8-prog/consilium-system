@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Tell Consilium about the website you have in mind.">
+<title>Website request — Consilium</title>
+<script>try{var t=localStorage.getItem('consilium.theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="stylesheet" href="site.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--c-bg);color:var(--c-fg);font-family:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+.req{display:grid;grid-template-columns:.85fr 1.15fr;gap:60px;padding:64px 0 90px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.2em;color:var(--c-faint);font-weight:500;margin:0}
+h1{font-size:clamp(36px,5vw,56px);line-height:1.05;letter-spacing:-.03em;font-weight:500;margin:15px 0 18px}
+.intro{font-size:19px;line-height:1.55;font-weight:300;color:var(--c-muted);margin:0 0 34px;max-width:520px}
+.info{border-top:1px solid var(--c-line)}
+.info div{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:18px 0;border-bottom:1px solid var(--c-line);font-size:16px}
+.info dt{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--c-faint);font-weight:600;padding-top:3px}
+.info dd{margin:0;font-weight:400}
+.info a{border-bottom:1px solid var(--c-line2)}
+.back{display:inline-block;margin-top:28px;font-size:14px;color:var(--c-muted)}
+form{background:var(--c-bg3);border:1px solid var(--c-line);padding:32px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}
+label{font-size:14px;font-weight:500}label small{font-weight:300;color:var(--c-faint);font-size:13px}
+input,select,textarea{width:100%;min-height:48px;background:var(--c-bg);color:var(--c-fg);border:1px solid var(--c-line2);border-radius:0;padding:12px 13px;font:400 16px "IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;outline:none}
+textarea{min-height:140px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--c-fg)}
+.submit{margin-top:24px;width:100%;min-height:54px;border:1px solid var(--c-inv-bg);background:var(--c-inv-bg);color:var(--c-inv-fg);font:600 16px "IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.04em;cursor:pointer;transition:.2s}
+.submit:hover{background:var(--c-bg);color:var(--c-fg);border-color:var(--c-fg)}
+.submit[disabled]{opacity:.6;cursor:wait}
+.note{font-size:13px;line-height:1.5;color:var(--c-faint);margin:14px 0 0}
+.err{color:var(--c-fg);font-size:14px;margin:16px 0 0;padding:10px 12px;border:1px solid var(--c-line2)}
+.ok{display:none;background:var(--c-bg3);border:1px solid var(--c-line);padding:36px}
+.ok h2{font-size:30px;font-weight:500;margin:0 0 10px}.ok p{font-size:18px;line-height:1.5;color:var(--c-muted);margin:0}
+.ok .ref{margin-top:18px;color:var(--c-fg);font-weight:500}
+[hidden]{display:none!important}
+@media(max-width:860px){.req{grid-template-columns:1fr;gap:34px;padding:44px 0 64px}.wrap{width:calc(100% - 36px)}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}form{padding:22px}.info div{grid-template-columns:90px 1fr}}
+[dir=rtl] .req{direction:rtl}
+</style>
+</head>
+<body data-keep-title>
+<header id="site-header"></header>
+<main class="wrap req">
+  <section>
+    <p class="label" data-i18n="request.label">Website request</p>
+    <h1 data-i18n="request.title">Tell us about the website you have in mind.</h1>
+    <p class="intro" data-i18n="request.intro">Choose a template or describe your own idea. Fill in the form and our team will get back to you to build it.</p>
+    <dl class="info" style="margin:0">
+      <div><dt data-i18n="request.contactPhone">Phone</dt><dd dir="ltr"><a href="tel:+212762263822">+212 762-263-822</a></dd></div>
+      <div><dt data-i18n="request.contactEmail">Email</dt><dd><a href="mailto:consilium.consultinghq@gmail.com">consilium.consultinghq@gmail.com</a></dd></div>
+    </dl>
+    <a class="back" href="templates.html" data-i18n="request.back">← Back to templates</a>
+  </section>
+  <section>
+    <form id="request-form" novalidate>
+      <div class="grid">
+        <div class="field"><label for="r-name"><span data-i18n="request.name">Name</span> <small data-i18n="request.required">(required)</small></label><input id="r-name" name="name" autocomplete="name" required maxlength="180"></div>
+        <div class="field"><label for="r-company" data-i18n="request.company">Company</label><input id="r-company" name="company" autocomplete="organization" maxlength="180"></div>
+        <div class="field"><label for="r-email"><span data-i18n="request.email">Email</span> <small data-i18n="request.required">(required)</small></label><input id="r-email" name="email" type="email" autocomplete="email" required maxlength="254"></div>
+        <div class="field"><label for="r-phone" data-i18n="request.phone">Phone</label><input id="r-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>
+        <div class="field full"><label for="r-service" data-i18n="request.service">Service of interest</label>
+          <select id="r-service" name="service">
+            <option value="Website" data-i18n="request.sWebsite">Website</option>
+            <option value="App" data-i18n="request.sApp">App</option>
+            <option value="Software building" data-i18n="request.sSoftware">Software building</option>
+            <option value="General enquiry" data-i18n="request.sGeneral">General enquiry</option>
+          </select></div>
+        <div class="field full"><label for="r-template" data-i18n="request.template">Template of interest</label>
+          <select id="r-template" name="template"><option value="" data-i18n="request.templateNone">No template — my own idea</option></select></div>
+        <div class="field full"><label for="r-message"><span data-i18n="request.message">How can we help?</span> <small data-i18n="request.required">(required)</small></label><textarea id="r-message" name="message" required maxlength="4000"></textarea></div>
+      </div>
+      <input type="text" id="r-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px">
+      <p class="err" id="r-error" role="alert" aria-live="assertive" hidden></p>
+      <button class="submit" id="r-submit" type="submit" data-i18n="request.submit">Send request</button>
+      <p class="note" data-i18n="request.privacy">By submitting, you agree that Consilium may use these details to respond to your enquiry. Please do not include confidential documents or identity numbers here.</p>
+    </form>
+    <div class="ok" id="r-ok" role="status" aria-live="polite">
+      <h2 data-i18n="request.successTitle">Request received.</h2>
+      <p data-i18n="request.successText">Thank you. Your request has been sent to the Consilium team, who will contact you shortly.</p>
+      <p class="ref"><span data-i18n="request.reference">Reference:</span> <span id="r-ref" dir="ltr"></span></p>
+    </div>
+  </section>
+</main>
+<script src="i18n.js" defer></script><script src="i18n-extra.js" defer></script><script src="site.js" defer></script><script src="website-request.js" defer></script>
+</body>
+</html>

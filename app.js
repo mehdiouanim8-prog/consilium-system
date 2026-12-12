@@ -100,6 +100,12 @@ async function handleApi(request, env, ctx, url) {
     return handleApplicationSubmission(request, env);
   }
 
+  if (path === '/api/website-requests' && method === 'POST') {
+    assertAllowedOrigin(request, env, false);
+    await enforceRateLimit(request, env, 'website-request-submit', 6, 60 * 60);
+    return handleWebsiteRequestSubmission(request, env);
+  }
+
   if (path === '/api/webhooks/meta' && (method === 'GET' || method === 'POST')) {
     return handleMeta(request, env);
   }
@@ -276,6 +282,70 @@ function computeAvailableSlots(date, bookings, now) {
     if (!overlaps) slots.push(startTime);
   }
   return slots;
+}
+
+const WEBSITE_SERVICES = new Set(['Website', 'App', 'Software building', 'General enquiry']);
+
+async function handleWebsiteRequestSubmission(request, env) {
+  const body = await readJson(request);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new HttpError(400, 'INVALID_BODY', 'The request data is invalid.');
+  }
+  if (cleanText(body.website, 300)) {
+    throw new HttpError(400, 'INVALID_SUBMISSION', 'We could not process this request. Please refresh the page and try again.');
+  }
+  const fullName = requiredText(body.name, 'Name', 2, 180);
+  const company = optionalText(body.company, 180);
+  const email = requiredText(body.email, 'Email address', 3, 254).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'INVALID_EMAIL', 'Enter a valid email address.');
+  const phone = optionalText(body.phone, 40);
+  const requestedService = cleanText(body.service, 40);
+  const service = WEBSITE_SERVICES.has(requestedService) ? requestedService : 'General enquiry';
+  const template = optionalText(body.template, 120);
+  const message = requiredText(body.message, 'Message', 5, 4000);
+  const siteLanguage = ['en', 'fr', 'ar'].includes(cleanText(body.site_language, 5)) ? cleanText(body.site_language, 5) : 'en';
+  const idempotencyKey = cleanText(body.submission_nonce, 100);
+  if (!/^[A-Za-z0-9_-]{16,100}$/.test(idempotencyKey)) {
+    throw new HttpError(400, 'INVALID_SUBMISSION_KEY', 'Refresh the page and try submitting again.');
+  }
+
+  const existing = await env.DB.prepare('SELECT reference FROM website_requests WHERE idempotency_key = ?').bind(idempotencyKey).first();
+  if (existing) return jsonResponse(request, env, { ok: true, reference: existing.reference, replayed: true });
+
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  const suffix = Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const reference = `WEB-${new Date().getUTCFullYear()}-${suffix}`;
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO website_requests (
+      id, reference, idempotency_key, full_name, company, email, phone, service, template, message, site_language, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(crypto.randomUUID(), reference, idempotencyKey, fullName, company, email, phone, service, template, message, siteLanguage, now).run();
+
+  return jsonResponse(request, env, { ok: true, reference });
+}
+
+async function listWebsiteRequests(request, env, url) {
+  const limit = clampInteger(url.searchParams.get('limit'), 1, 100, 50);
+  const offset = clampInteger(url.searchParams.get('offset'), 0, 100000, 0);
+  const query = cleanText(url.searchParams.get('q'), 120);
+  const where = query
+    ? 'WHERE (position(lower(?) in lower(full_name)) > 0 OR position(lower(?) in lower(email)) > 0 OR position(lower(?) in lower(company)) > 0 OR position(lower(?) in lower(reference)) > 0)'
+    : '';
+  const values = query ? [query, query, query, query] : [];
+  const countRow = await env.DB.prepare(`SELECT COUNT(*) AS total FROM website_requests ${where}`).bind(...values).first();
+  const rows = await env.DB.prepare(
+    `SELECT id, reference, full_name, company, email, phone, service, template, message, site_language, created_at
+     FROM website_requests ${where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`
+  ).bind(...values, limit, offset).all();
+  return jsonResponse(request, env, {
+    ok: true,
+    requests: rows.results || [],
+    total: Number(countRow && countRow.total) || 0,
+    limit,
+    offset
+  });
 }
 
 async function handleApplicationSubmission(request, env) {
@@ -688,6 +758,10 @@ async function handleAdminLogout(request, env) {
 async function handleAdminRoutes(request, env, url, path, method, session) {
   const command = await handleCommand(request, env, url, path, method);
   if (command) return command;
+  if (path === '/api/admin/website-requests' && method === 'GET') {
+    await enforceRateLimit(request, env, 'admin-read', 180, 60);
+    return listWebsiteRequests(request, env, url);
+  }
   if (path === '/api/admin/applications' && method === 'GET') {
     await enforceRateLimit(request, env, 'admin-read', 180, 60);
     return listApplications(request, env, url);

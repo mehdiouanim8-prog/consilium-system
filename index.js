@@ -8,7 +8,7 @@ import { createPool, wrapPool, runMigrations } from './db.js';
 const PUBLIC_DIR = path.dirname(fileURLToPath(import.meta.url));
 // Flat layout: only these files are ever served to browsers.
 const PUBLIC_FILES = new Set([
-  'index.html', 'apply.html', 'apply.js', 'calendar.js', 'calendar.css',
+  'index.html', 'apply.html', 'apply.js', 'site.css', 'site-pages.css', 'i18n-extra.js', 'templates.html', 'website-request.html', 'website-request.js', 'admin-requests.js', 'calendar.js', 'calendar.css',
   'ADMINDASHBOARDCONSILIUM.html', 'COMMAND.html', 'command.js', 'command.css', 'admin.js', 'admin.css', 'i18n.js', 'site.js', 'legal-content.js', 'policies.css', 'privacy-policy.html', 'terms-of-use.html'
 ]);
 const MAX_BODY_BYTES = 64 * 1024;

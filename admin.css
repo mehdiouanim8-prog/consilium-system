@@ -76,3 +76,16 @@ dl dd{font-size:15px;line-height:1.5;margin:0;overflow-wrap:anywhere;white-space
 .email-badge.failed{background:#fff;color:#000;border-color:#fff;font-weight:600}
 @media(max-width:900px){.workspace{grid-template-columns:1fr}.application-list-panel{order:2}.detail-panel{order:1}.detail-empty{min-height:160px}}
 @media(max-width:600px){.topbar{padding:0 16px;min-height:68px}.private-label{display:none}.page-shell{width:calc(100% - 28px);padding:26px 0 50px}.page-heading{display:block}.summary-counts{margin-top:20px}.summary-counts div{width:33.33%}.detail-panel{padding:16px}.detail-grid{grid-template-columns:1fr}.detail-heading{display:block}.status-pill{margin-top:12px}.detail-actions .button{flex:1 1 42%}.login-panel{padding:22px;margin-top:5vh}}
+
+/* Website requests */
+.requests-panel{margin-top:48px;padding-top:28px;border-top:1px solid #303030}
+.requests-panel h2{font-size:28px;font-weight:500;margin:6px 0 8px}
+.requests-list{display:grid;gap:16px}
+.request-card{border:1px solid #303030;padding:20px}
+.request-card header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.request-card .ref{font-size:12px;letter-spacing:.14em;color:#999}
+.request-card h3{margin:4px 0 0;font-size:20px;font-weight:500}
+.request-card dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 20px;margin:0 0 14px}
+.request-card dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#888}
+.request-card dd{margin:3px 0 0;word-break:break-word}
+.request-card .msg{white-space:pre-wrap;border-top:1px solid #303030;padding-top:12px;line-height:1.55}

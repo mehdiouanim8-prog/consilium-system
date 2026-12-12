@@ -125,9 +125,23 @@
           </div>
         </section>
       </div>
+
+      <section class="requests-panel" id="requests-panel" aria-labelledby="requests-title">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">CONSILIUM / WEBSITE REQUESTS</p>
+            <h2 id="requests-title">Website requests</h2>
+            <p class="muted">Requests sent from the website templates form.</p>
+          </div>
+          <div class="summary-counts"><div><span id="count-requests">—</span><small>Total</small></div></div>
+        </div>
+        <p class="list-message" id="requests-message" role="status" aria-live="polite"></p>
+        <div id="requests-list" class="requests-list"></div>
+      </section>
     </section>
     <div id="global-message" class="global-message" role="status" aria-live="polite"></div>
   </main>
   <script src="admin.js" defer></script>
+  <script src="admin-requests.js" defer></script>
 </body>
 </html>

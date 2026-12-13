@@ -22,6 +22,15 @@
     if (match) select.value = match.value;
   }
 
+  /* arriving from a menu item: preselect the service or note the industry / capability */
+  var svc = { app: 'App', software: 'Software building', website: 'Website', general: 'General enquiry' }[params.get('service')];
+  if (svc) document.getElementById('r-service').value = svc;
+  var topic = params.get('industry') ? 'Industry: ' + params.get('industry') : (params.get('capability') ? 'Capability: ' + params.get('capability') : '');
+  if (topic) {
+    document.getElementById('r-service').value = 'General enquiry';
+    document.getElementById('r-message').value = topic + '\n\n';
+  }
+
   var nonce = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '') + '0000000000000000';
   nonce = nonce.slice(0, 64);
 

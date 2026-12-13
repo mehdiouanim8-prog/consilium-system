@@ -31,8 +31,9 @@
 
   function listItems(group, items) {
     var out = '';
+    var param = group === 'industries' ? 'industry' : 'capability';
     for (var i = 0; i < items.length; i++) {
-      out += '<li data-i18n="menu.' + group + '.' + i + '">' + items[i] + '</li>';
+      out += '<li><a href="website-request.html?' + param + '=' + encodeURIComponent(items[i]) + '" data-i18n="menu.' + group + '.' + i + '">' + items[i] + '</a></li>';
     }
     return out;
   }
@@ -58,12 +59,14 @@
               '<ul class="sb-cols c2">' + listItems('caps', d.caps) + '</ul></div>' +
               '<div class="sb-soft"><h3 data-i18n="menu.softwareTitle">' + d.softwareTitle + '</h3><ul>' +
                 '<li><a href="templates.html" data-i18n="menu.website">' + d.website + '</a></li>' +
-                '<li data-i18n="menu.app">' + d.app + '</li>' +
-                '<li data-i18n="menu.software">' + d.software + '</li>' +
+                '<li><a href="website-request.html?service=app" data-i18n="menu.app">' + d.app + '</a></li>' +
+                '<li><a href="website-request.html?service=software" data-i18n="menu.software">' + d.software + '</a></li>' +
               '</ul></div>' +
             '</div></div></div></li>' +
+          '<li class="sb-cta-m"><a class="sb-link" href="apply.html" data-i18n="nav.apply">Apply to Consilium</a></li>' +
         '</ul></nav>' +
         '<div class="sb-tools">' +
+          '<a class="sb-cta" href="apply.html" data-i18n="nav.apply">Apply to Consilium</a>' +
           '<div class="sb-lang">' +
             '<button type="button" class="sb-btn sb-lang-btn" id="sb-lang-btn" aria-expanded="false" aria-controls="sb-lang-list" aria-haspopup="listbox" data-i18n-aria="menu.language"><span id="sb-lang-current">EN</span>' + CHEV + '</button>' +
             '<div class="sb-lang-list" id="sb-lang-list" role="listbox" hidden>' +

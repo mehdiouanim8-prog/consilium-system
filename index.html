@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script>try{const l=localStorage.getItem('consilium.language');if(['en','fr','ar'].includes(l)){document.documentElement.classList.add('has-language');document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'}}catch(_e){}</script>
 <script>try{var t=localStorage.getItem('consilium.theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<script>try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('intro-on')}catch(e){}</script>
 <link rel="stylesheet" href="site.css">
 <style>
 :root{--bg:var(--c-bg);--fg:var(--c-fg);--muted:var(--c-muted);--line:var(--c-line);--max:1120px}
@@ -25,16 +26,32 @@ a{color:inherit;text-decoration:none}.container{width:min(var(--max),calc(100% -
 .hero-cta{margin-top:35px}.button{background:var(--c-inv-bg);color:var(--c-inv-fg);min-height:54px;padding:0 24px}
 .proof{background:var(--c-bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0}
 .proof-inner{display:flex;align-items:center;justify-content:space-between;gap:24px}.proof-number{font-size:clamp(30px,5vw,48px);line-height:1;font-weight:500}.proof-copy{font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.value{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px;padding:68px 0 72px;scroll-margin-top:20px}
+.value{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px;padding:68px 0 72px;scroll-margin-top:90px}
 .value h2{font-size:clamp(30px,4vw,46px);font-weight:400;line-height:1.15;letter-spacing:-.025em;margin:0 0 20px;max-width:650px}
 .value p:not(.label){font-size:19px;line-height:1.6;color:var(--muted);font-weight:300;max-width:650px;margin:0}
-.focus{background:var(--c-bg3);border-top:1px solid var(--line);padding:42px 0 46px;scroll-margin-top:20px}.focus-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}.focus-item{border-left:1px solid var(--c-line2);padding:5px 0 5px 18px}.focus-item h3{font-size:21px;font-weight:500;margin:0 0 9px}.focus-item p{margin:0;color:var(--muted);line-height:1.5;font-size:16px;font-weight:300}
+.focus{background:var(--c-bg3);border-top:1px solid var(--line);padding:42px 0 46px;scroll-margin-top:90px}.focus-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}.focus-item{border-left:1px solid var(--c-line2);padding:5px 0 5px 18px}.focus-item h3{font-size:21px;font-weight:500;margin:0 0 9px}.focus-item p{margin:0;color:var(--muted);line-height:1.5;font-size:16px;font-weight:300}
 .final-cta{border-top:1px solid var(--line);padding:45px 0;display:flex;align-items:center;justify-content:space-between;gap:28px}.final-cta h2{font-size:clamp(28px,4vw,42px);font-weight:400;margin:0;line-height:1.15}
 footer{border-top:1px solid var(--line);padding:23px 0;color:var(--c-faint);font-size:13px;display:flex;justify-content:space-between;gap:20px;direction:ltr}footer .brand{flex:none}footer .footer-policies{font-size:10px;line-height:1.4;text-align:right;direction:ltr!important;unicode-bidi:isolate;white-space:nowrap}
 @media(max-width:680px){.container{width:calc(100% - 36px)}.hero{min-height:590px;padding:76px 0}.hero-copy{font-size:19px}.proof-inner{align-items:flex-start;flex-direction:column;gap:8px}.proof-copy{font-size:11px}.value{grid-template-columns:1fr;gap:23px;padding:45px 0}.focus-grid{grid-template-columns:1fr;gap:22px}.final-cta{align-items:flex-start;flex-direction:column}footer{flex-direction:column;gap:8px}}
+
+#intro{display:none}
+html.intro-on,html.intro-on body{overflow:hidden}
+html.intro-on #intro{display:block;position:fixed;inset:0;z-index:400;background:#000}
+html.intro-on .sb-brand{visibility:hidden}
+.i-star{position:fixed;left:50%;top:calc(50% - 150px);width:210px;height:210px;margin-left:-105px;overflow:visible;color:#fff;fill:currentColor}
+.i-star .blade polygon{fill:currentColor}
+.i-star #i-final{opacity:0}
+.i-wordwrap{position:fixed;left:0;right:0;top:calc(50% + 86px);display:flex;justify-content:center}
+.i-word{font-family:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;font-size:46px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#fff;white-space:nowrap;direction:ltr}
+.i-l{display:inline-block;opacity:0}
+.i-star .blade{transform-box:fill-box;transform-origin:center}
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true">
+  <svg class="i-star" id="i-star" viewBox="0 0 100 100"><g id="i-shake"><g id="i-pieces"></g><path id="i-final" d="M50 0 L59 39 L84 16 L66 43 L100 50 L66 57 L84 84 L59 61 L50 100 L41 61 L16 84 L34 57 L0 50 L34 43 L16 16 L41 39 Z"/></g></svg>
+  <div class="i-wordwrap"><span class="i-word" id="i-word">Consilium</span></div>
+</div>
 <header id="site-header" class="sitebar"></header>
 <div class="language-gate" id="language-gate" hidden><div class="gate-options"><button type="button" data-language="en">EN</button><span>|</span><button type="button" data-language="fr">FR</button><span>|</span><button type="button" data-language="ar">AR</button></div></div>
 <main>
@@ -69,6 +86,6 @@ footer{border-top:1px solid var(--line);padding:23px 0;color:var(--c-faint);font
 
 </main>
 <span class="footer-policies"><a href="privacy-policy.html" data-i18n="nav.privacy">Privacy Policy</a> · <a href="terms-of-use.html" data-i18n="nav.terms">Terms of Use</a></span></footer>
-<script src="i18n.js" defer></script><script src="i18n-extra.js" defer></script><script src="site.js" defer></script>
+<script src="i18n.js" defer></script><script src="i18n-extra.js" defer></script><script src="site.js" defer></script><script src="intro.js" defer></script>
 </body>
 </html>

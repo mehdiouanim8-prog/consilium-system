@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="description" content="Tell Consilium about the website you have in mind.">
 <title>Website request — Consilium</title>
-<script>try{var t=localStorage.getItem('consilium.theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<script src="theme.js"></script>
 <link rel="stylesheet" href="site.css">
 <style>
 *{box-sizing:border-box}
@@ -48,9 +48,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--c-fg)}
 <header id="site-header"></header>
 <main class="wrap req">
   <section>
-    <p class="label" data-i18n="request.label">Website request</p>
-    <h1 data-i18n="request.title">Tell us about the website you have in mind.</h1>
-    <p class="intro" data-i18n="request.intro">Choose a template or describe your own idea. Fill in the form and our team will get back to you to build it.</p>
+    <p class="label" id="r-label" data-i18n="request.label">Website request</p>
+    <h1 id="r-title" data-i18n="request.title">Tell us about the website you have in mind.</h1>
+    <p class="intro" id="r-intro" data-i18n="request.intro">Choose a template or describe your own idea. Fill in the form and our team will get back to you to build it.</p>
     <dl class="info" style="margin:0">
       <div><dt data-i18n="request.contactPhone">Phone</dt><dd dir="ltr"><a href="tel:+212762263822">+212 762-263-822</a></dd></div>
       <div><dt data-i18n="request.contactEmail">Email</dt><dd><a href="mailto:consilium.consultinghq@gmail.com">consilium.consultinghq@gmail.com</a></dd></div>
@@ -68,7 +68,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--c-fg)}
           <select id="r-service" name="service">
             <option value="Website" data-i18n="request.sWebsite">Website</option>
             <option value="App" data-i18n="request.sApp">App</option>
-            <option value="Software building" data-i18n="request.sSoftware">Software building</option>
+            <option value="Custom software" data-i18n="request.sSoftware">Custom software</option>
+            <option value="Custom design" data-i18n="request.sDesign">Custom design</option>
             <option value="General enquiry" data-i18n="request.sGeneral">General enquiry</option>
           </select></div>
         <div class="field full"><label for="r-template" data-i18n="request.template">Template of interest</label>

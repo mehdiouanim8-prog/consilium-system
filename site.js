@@ -29,12 +29,19 @@
   var STAR = '<svg class="sb-star" viewBox="0 0 100 100" role="img" aria-label="Eight-point star"><path d="M50 0 L59 39 L84 16 L66 43 L100 50 L66 57 L84 84 L59 61 L50 100 L41 61 L16 84 L34 57 L0 50 L34 43 L16 16 L41 39 Z" fill="currentColor"/></svg>';
   var CHEV = '<svg class="sb-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  function listItems(group, items) {
-    var out = '';
-    var param = group === 'industries' ? 'industry' : 'capability';
-    for (var i = 0; i < items.length; i++) {
-      out += '<li><a href="website-request.html?' + param + '=' + encodeURIComponent(items[i]) + '" data-i18n="menu.' + group + '.' + i + '">' + items[i] + '</a></li>';
-    }
+  function slug(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+
+  /* grouped lists: each category links to its own page, with its topics listed beneath */
+  function groups(kind, cats, topics, catKey, topicKey, page) {
+    var map = window.ConsiliumMenuMap[kind], out = '';
+    map.forEach(function (g, n) {
+      var href = page + g.slug + '.html';
+      out += '<div class="sb-group"><a class="sb-gt" href="' + href + '" data-i18n="menu.' + catKey + '.' + n + '">' + cats[n] + '</a><ul>';
+      g.idx.forEach(function (i) {
+        out += '<li><a href="' + href + '#' + slug(topics[i]) + '" data-i18n="menu.' + topicKey + '.' + i + '">' + topics[i] + '</a></li>';
+      });
+      out += '</ul></div>';
+    });
     return out;
   }
 
@@ -50,17 +57,17 @@
           '<li><button type="button" class="sb-link sb-drop" aria-expanded="false" aria-controls="sb-mega-services"><span data-i18n="menu.services">' + d.services + '</span>' + CHEV + '</button>' +
             '<div class="sb-mega" id="sb-mega-services" hidden><div class="sb-mega-in">' +
               '<h2 class="sb-mega-title" data-i18n="menu.industriesTitle">' + d.industriesTitle + '</h2>' +
-              '<ul class="sb-cols c4">' + listItems('industries', d.industries) + '</ul>' +
+              '<div class="sb-groups g4">' + groups('industries', d.indCats, d.industries, 'indCats', 'industries', 'industries-') + '</div>' +
             '</div></div></li>' +
           '<li><button type="button" class="sb-link sb-drop" aria-expanded="false" aria-controls="sb-mega-capabilities"><span data-i18n="menu.capabilities">' + d.capabilities + '</span>' + CHEV + '</button>' +
             '<div class="sb-mega" id="sb-mega-capabilities" hidden><div class="sb-mega-in"><div class="sb-split">' +
               '<div><h2 class="sb-mega-title" data-i18n="menu.capabilitiesTitle">' + d.capabilitiesTitle + '</h2>' +
               '<p class="sb-lead" data-i18n="menu.capabilitiesLead">' + d.capabilitiesLead + '</p>' +
-              '<ul class="sb-cols c2">' + listItems('caps', d.caps) + '</ul></div>' +
+              '<div class="sb-groups g3">' + groups('capabilities', d.capCats, d.caps, 'capCats', 'caps', 'capabilities-') + '</div></div>' +
               '<div class="sb-soft"><h3 data-i18n="menu.softwareTitle">' + d.softwareTitle + '</h3><ul>' +
                 '<li><a href="templates.html" data-i18n="menu.website">' + d.website + '</a></li>' +
                 '<li><a href="website-request.html?service=app" data-i18n="menu.app">' + d.app + '</a></li>' +
-                '<li><a href="website-request.html?service=software" data-i18n="menu.software">' + d.software + '</a></li>' +
+                '<li><a href="website-request.html?service=custom" data-i18n="menu.software">' + d.software + '</a></li>' +
               '</ul></div>' +
             '</div></div></div></li>' +
           '<li class="sb-cta-m"><a class="sb-link" href="apply.html" data-i18n="nav.apply">Apply to Consilium</a></li>' +
@@ -81,14 +88,6 @@
       '</div>';
   }
 
-  function ensureFont() {
-    if (document.querySelector('link[href*="IBM+Plex+Sans+Condensed"]')) return;
-    var l = document.createElement('link');
-    l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@300;400;500;600;700&display=swap';
-    document.head.appendChild(l);
-  }
-
   /* ---------- dropdown behaviour ---------- */
   function setOpen(btn, open) {
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -104,7 +103,6 @@
   function init() {
     var i18n = window.ConsiliumI18n;
     if (!i18n) return;
-    ensureFont();
 
     var header = document.getElementById('site-header');
     if (header) {

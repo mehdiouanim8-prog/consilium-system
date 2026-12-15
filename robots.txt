@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /api/
+Disallow: /ADMINDASHBOARDCONSILIUM.html
+Disallow: /COMMAND.html
+Disallow: /checkout.html
+Disallow: /order.html
+Disallow: /previews/

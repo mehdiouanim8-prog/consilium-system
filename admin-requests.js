@@ -48,6 +48,33 @@
     });
   }
 
+  /* ---- orders ---- */
+  var oList = document.getElementById('orders-list'), oMsg = document.getElementById('orders-message'), oCount = document.getElementById('count-orders');
+  function money(c, cur) { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: String(cur).toUpperCase() }).format(c / 100); } catch (e) { return (c / 100).toFixed(2); } }
+  function renderOrders(rows) {
+    oList.replaceChildren();
+    if (!rows.length) { var p = document.createElement('p'); p.className = 'muted small'; p.textContent = 'No orders yet.'; oList.appendChild(p); return; }
+    rows.forEach(function (r) {
+      var card = document.createElement('article'); card.className = 'request-card';
+      var head = document.createElement('header'), left = document.createElement('div');
+      var ref = document.createElement('div'); ref.className = 'ref'; ref.textContent = r.reference + ' · ' + String(r.status).toUpperCase();
+      var name = document.createElement('h3'); name.textContent = r.full_name; left.append(ref, name);
+      var when = document.createElement('span'); when.className = 'muted small'; when.textContent = fmt(r.paid_at || r.created_at);
+      head.append(left, when);
+      var dl = document.createElement('dl');
+      dl.append(field('Website', r.template_id), field('Amount', money(r.amount_cents, r.currency)), field('Email', r.email, 'mailto:' + r.email), field('Company', r.company), field('Country', r.country), field('Downloads', String(r.download_count)));
+      card.append(head, dl); oList.appendChild(card);
+    });
+  }
+  function loadOrders() {
+    if (!oList) return;
+    oMsg.textContent = 'Loading orders…';
+    fetch('/api/admin/orders?limit=100', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then(function (res) { return res.json().then(function (d) { return { res: res, d: d }; }); })
+      .then(function (r) { if (!r.res.ok || !r.d || r.d.ok !== true) throw new Error((r.d && r.d.message) || 'Request failed.'); oCount.textContent = String(r.d.total || 0); renderOrders(r.d.orders || []); oMsg.textContent = ''; })
+      .catch(function (e) { oMsg.textContent = e.message; });
+  }
+
   var loaded = false;
   function load() {
     message.textContent = 'Loading requests…';
@@ -59,6 +86,7 @@
         render(r.d.requests || []);
         message.textContent = '';
         loaded = true;
+        loadOrders();
       })
       .catch(function (e) { message.textContent = e.message; });
   }

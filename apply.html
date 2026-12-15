@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <meta name="description" content="Share your ultimate objective with us.">
-<title>Apply to us</title><script>try{var t=localStorage.getItem('consilium.theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script><link rel="stylesheet" href="site.css">
+<title>Apply to us</title><script src="theme.js"></script><link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="calendar.css">
 <link rel="stylesheet" href="policies.css">
 <style>
@@ -122,22 +122,6 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#888;font-size:13px
 <script src="i18n.js" defer></script>
 <script src="calendar.js" defer></script>
 <script src="apply.js" defer></script>
-<script>
-/* Keep the submit button text-only, even if a translation adds a decorative arrow. */
-document.addEventListener("DOMContentLoaded", function () {
-  const submitButton = document.querySelector("#application-form button[type='submit']");
-  if (!submitButton) return;
-
-  const removeTrailingIcon = function () {
-    const original = submitButton.textContent || "";
-    const cleaned = original.replace(/[\\s\\uFE0E\\uFE0F]*(?:\\p{Extended_Pictographic}|↗|➚|➜|➡|🡕)+[\\s\\uFE0E\\uFE0F]*$/u, "").trim();
-    if (cleaned !== original.trim()) submitButton.textContent = cleaned;
-  };
-
-  removeTrailingIcon();
-  const observer = new MutationObserver(removeTrailingIcon);
-  observer.observe(submitButton, { childList: true, characterData: true, subtree: true });
-});
-</script>
+<script src="apply-button.js" defer></script>
 </body>
 </html>

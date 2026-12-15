@@ -5,12 +5,31 @@ import { fileURLToPath } from 'node:url';
 import app, { retryFailedNotifications, emailProvider } from './app.js';
 import { createPool, wrapPool, runMigrations } from './db.js';
 
+import fsSync from 'node:fs';
+import crypto from 'node:crypto';
+
 const PUBLIC_DIR = path.dirname(fileURLToPath(import.meta.url));
-// Flat layout: only these files are ever served to browsers.
-const PUBLIC_FILES = new Set([
-  'index.html', 'apply.html', 'apply.js', 'site.css', 'site-pages.css', 'i18n-extra.js', 'templates.html', 'website-request.html', 'website-request.js', 'admin-requests.js', 'intro.js', 'calendar.js', 'calendar.css',
-  'ADMINDASHBOARDCONSILIUM.html', 'COMMAND.html', 'command.js', 'command.css', 'admin.js', 'admin.css', 'i18n.js', 'site.js', 'legal-content.js', 'policies.css', 'privacy-policy.html', 'terms-of-use.html'
-]);
+// Only the files listed in public-files.json (plus the few asset folders below) are ever served.
+// Server code, SQL, deliverables and everything else stay private.
+const PUBLIC_FILES = new Set(JSON.parse(fsSync.readFileSync(path.join(PUBLIC_DIR, 'public-files.json'), 'utf8')));
+const DIR_RULES = [
+  /^previews\/[a-z0-9-]{2,30}-(d|m|t)\.webp$/,
+  /^media\/[a-z0-9][a-z0-9._-]{0,60}\.(svg|jpg|jpeg|png|webp|mp4|webm)$/,
+  /^fonts\/[a-z0-9][a-z0-9.-]{0,80}\.woff2$/
+];
+const TEMPLATES = JSON.parse(fsSync.readFileSync(path.join(PUBLIC_DIR, 'templates-data.json'), 'utf8'));
+const TEMPLATE_META = Object.fromEntries(Object.entries(TEMPLATES).map(([id, t]) => [id, { title: t.title }]));
+let DELIVERY_MANIFEST = {};
+try { DELIVERY_MANIFEST = JSON.parse(fsSync.readFileSync(path.join(PUBLIC_DIR, 'deliverables', 'manifest.json'), 'utf8')); } catch (_e) { /* no deliverables yet */ }
+async function readDeliverable(id) {
+  if (!/^[a-z0-9-]{2,30}$/.test(String(id)) || !DELIVERY_MANIFEST[id]) return null;
+  try {
+    const file = await fs.readFile(path.join(PUBLIC_DIR, 'deliverables', `${id}.zip`));
+    // Refuse to deliver a file that no longer matches what was built and recorded.
+    if (crypto.createHash('sha256').update(file).digest('hex') !== DELIVERY_MANIFEST[id].sha256) { console.error('Deliverable checksum mismatch:', id); return null; }
+    return file;
+  } catch (_e) { return null; }
+}
 const MAX_BODY_BYTES = 64 * 1024;
 
 const CONTENT_TYPES = {
@@ -24,7 +43,10 @@ const CONTENT_TYPES = {
   '.jpeg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
-  '.woff2': 'font/woff2'
+  '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm'
 };
 
 // Replaces the Cloudflare static-assets binding: serves files from ./public only.
@@ -40,8 +62,9 @@ const ASSETS = {
     if (pathname.endsWith('/')) pathname += 'index.html';
 
     const name = pathname.replace(/^\/+/, '');
-    if (!PUBLIC_FILES.has(name)) {
-      if (PUBLIC_FILES.has(name + '.html')) {
+    const allowed = PUBLIC_FILES.has(name) || DIR_RULES.some((rule) => rule.test(name));
+    if (!allowed) {
+      if (PUBLIC_FILES.has(name + '.html') && /^[a-z0-9-]+$/i.test(name)) {
         return new Response(null, { status: 308, headers: { Location: pathname + '.html' + url.search } });
       }
       return new Response('Not found', { status: 404 });
@@ -51,15 +74,24 @@ const ASSETS = {
     try {
       const stat = await fs.stat(resolved);
       if (!stat.isFile()) return new Response('Not found', { status: 404 });
+      const ext = path.extname(resolved).toLowerCase();
+      const type = CONTENT_TYPES[ext] || 'application/octet-stream';
+      const longCache = /^(previews|media|fonts)\//.test(name);
+      const base = { 'Content-Type': type, 'Cache-Control': longCache ? 'public, max-age=86400' : 'no-cache', 'Accept-Ranges': 'bytes' };
+      const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '');
+      if (range && (ext === '.mp4' || ext === '.webm')) {
+        let start = range[1] === '' ? Math.max(0, stat.size - Number(range[2])) : Number(range[1]);
+        let end = range[1] === '' || range[2] === '' ? stat.size - 1 : Math.min(Number(range[2]), stat.size - 1);
+        if (!(start <= end) || start >= stat.size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${stat.size}` } });
+        const handle = await fs.open(resolved, 'r');
+        try {
+          const chunk = Buffer.alloc(end - start + 1);
+          await handle.read(chunk, 0, chunk.length, start);
+          return new Response(request.method === 'HEAD' ? null : chunk, { status: 206, headers: { ...base, 'Content-Range': `bytes ${start}-${end}/${stat.size}`, 'Content-Length': String(chunk.length) } });
+        } finally { await handle.close(); }
+      }
       const body = request.method === 'HEAD' ? null : await fs.readFile(resolved);
-      return new Response(body, {
-        status: 200,
-        headers: {
-          'Content-Type': CONTENT_TYPES[path.extname(resolved).toLowerCase()] || 'application/octet-stream',
-          'Content-Length': String(stat.size),
-          'Cache-Control': 'no-cache'
-        }
-      });
+      return new Response(body, { status: 200, headers: { ...base, 'Content-Length': String(stat.size) } });
     } catch (_error) {
       return new Response('Not found', { status: 404 });
     }
@@ -73,6 +105,11 @@ function buildEnv(db) {
     ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS,
     ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
     CC_SECRET: process.env.CC_SECRET,
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    TEMPLATE_META,
+    readDeliverable,
     BREVO_API_KEY: process.env.BREVO_API_KEY,
     BREVO_FROM_EMAIL: process.env.BREVO_FROM_EMAIL,
     BREVO_FROM_NAME: process.env.BREVO_FROM_NAME,
@@ -101,8 +138,12 @@ async function readBody(req) {
 
 async function toRequest(req) {
   // Behind Railway's TLS-terminating proxy the browser origin is https even though Node sees http.
-  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() || 'http';
-  const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
+  let proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() || 'http';
+  let host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
+  // When APP_ORIGIN is set it is the only origin this server will believe, whatever the headers say.
+  if (process.env.APP_ORIGIN) {
+    try { const canonical = new URL(process.env.APP_ORIGIN); proto = canonical.protocol.replace(':', ''); host = canonical.host; } catch (_e) { /* ignore a malformed value */ }
+  }
   const url = `${proto}://${host}${req.url}`;
   const headers = new Headers();
   for (const [key, value] of Object.entries(req.headers)) {
@@ -129,7 +170,8 @@ async function sendResponse(res, response) {
 
 function securityHeaders(response) {
   // Railway terminates TLS; tell browsers to keep using HTTPS for this origin.
-  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+  if (!response.headers.has('Permissions-Policy')) response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")');
   return response;
 }
 
@@ -139,6 +181,8 @@ async function main() {
   await runMigrations(pool);
   const env = buildEnv(wrapPool(pool));
 
+  if (!(env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY && env.STRIPE_WEBHOOK_SECRET)) console.warn('NOTICE: Stripe is not fully configured (STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET). Checkout will stay disabled until it is.');
+  if (!process.env.APP_ORIGIN) console.warn('NOTICE: APP_ORIGIN is not set. Set it to your https site address (for example https://consilium.up.railway.app).');
   if (!env.ADMIN_PASSWORD) console.warn('WARNING: ADMIN_PASSWORD is not set; administrator sign-in is disabled.');
   const provider = emailProvider(env);
   if (!provider) console.warn('WARNING: no email provider configured (set BREVO_API_KEY and BREVO_FROM_EMAIL); emails will be recorded as FAILED.');
@@ -147,6 +191,13 @@ async function main() {
 
   const server = http.createServer(async (req, res) => {
     try {
+      // Never serve the site over plain HTTP in production.
+      const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+      if (forwardedProto === 'http' && !/^(localhost|127\.0\.0\.1)(:|$)/.test(String(req.headers.host || ''))) {
+        res.writeHead(308, { Location: `https://${req.headers.host}${req.url}` });
+        res.end();
+        return;
+      }
       const request = await toRequest(req);
       const response = await app.fetch(request, env, { waitUntil() {} });
       await sendResponse(res, securityHeaders(response));

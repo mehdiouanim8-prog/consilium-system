@@ -22,14 +22,29 @@
     if (match) select.value = match.value;
   }
 
-  /* arriving from a menu item: preselect the service or note the industry / capability */
-  var svc = { app: 'App', software: 'Software building', website: 'Website', general: 'General enquiry' }[params.get('service')];
-  if (svc) document.getElementById('r-service').value = svc;
-  var topic = params.get('industry') ? 'Industry: ' + params.get('industry') : (params.get('capability') ? 'Capability: ' + params.get('capability') : '');
+  /* arriving from a menu item: pick the service, retitle the page, or note the industry / capability */
+  var MODES = { website: 'Website', app: 'App', custom: 'Custom software', design: 'Custom design', general: 'General enquiry' };
+  var mode = params.get('service');
+  if (!Object.prototype.hasOwnProperty.call(MODES, mode)) mode = '';
+  if (mode) document.getElementById('r-service').value = MODES[mode];
+  var topic = params.get('industry') ? 'Industry: ' + params.get('industry').slice(0, 120) : (params.get('capability') ? 'Capability: ' + params.get('capability').slice(0, 120) : '');
   if (topic) {
     document.getElementById('r-service').value = 'General enquiry';
     document.getElementById('r-message').value = topic + '\n\n';
   }
+  /* the heading follows the interest: website, app, custom software or custom design */
+  var HEAD = { website: 'website', app: 'app', custom: 'custom', design: 'design' };
+  function retitle() {
+    var key = HEAD[mode] || null;
+    if (!key || !I()) return;
+    ['label', 'title', 'intro'].forEach(function (f) {
+      var node = document.getElementById('r-' + f);
+      if (node) { node.setAttribute('data-i18n', 'request.modes.' + key + '.' + f); node.textContent = t('request.modes.' + key + '.' + f, node.textContent); }
+    });
+    document.title = t('request.modes.' + key + '.label', 'Request') + ' — Consilium';
+  }
+  retitle();
+  document.addEventListener('consilium:language', retitle);
 
   var nonce = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '') + '0000000000000000';
   nonce = nonce.slice(0, 64);

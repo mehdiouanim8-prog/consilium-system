@@ -1,4 +1,5 @@
 import { handleCommand, handleMeta, handleOAuth } from './os.js';
+import { handlePaymentRoutes, listOrders } from './payments.js';
 const TIME_ZONE = 'Africa/Casablanca';
 const ADMIN_EMAIL = 'consilium.consultinghq@gmail.com';
 const SLOT_MINUTES = 45;
@@ -15,6 +16,10 @@ const ALLOWED_OBJECTIVES = new Set([
   'Market research and intelligence', 'Planning and execution',
   'Investment evaluation', 'International expansion', 'Partnerships', 'Other objective'
 ]);
+
+const ADMIN_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
+const PUBLIC_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; frame-src 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'";
+const CHECKOUT_CSP = "default-src 'self'; script-src 'self' https://js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.stripe.com; font-src 'self'; connect-src 'self' https://api.stripe.com https://m.stripe.network https://r.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com https://m.stripe.network; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'";
 
 class HttpError extends Error {
   constructor(status, code, message) {
@@ -55,11 +60,23 @@ export default {
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('Referrer-Policy', 'no-referrer');
     headers.set('X-Frame-Options', 'DENY');
-    if (/(admindashboardconsilium|command)\.html$/i.test(url.pathname)) {
-      headers.set('Cache-Control', 'no-store');
-      headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'");
-    } else if (url.pathname === '/') {
-      headers.set('Cache-Control', 'no-store');
+    headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+    const isHtml = String(headers.get('Content-Type') || '').startsWith('text/html');
+    if (isHtml) {
+      headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+      const page = url.pathname.toLowerCase();
+      if (/(admindashboardconsilium|command)\.html$/.test(page)) {
+        headers.set('Cache-Control', 'no-store');
+        headers.set('X-Robots-Tag', 'noindex, nofollow');
+        headers.set('Content-Security-Policy', ADMIN_CSP);
+      } else if (/(checkout|order)\.html$/.test(page)) {
+        headers.set('Cache-Control', 'no-store');
+        headers.set('X-Robots-Tag', 'noindex, nofollow');
+        headers.set('Content-Security-Policy', /checkout\.html$/.test(page) ? CHECKOUT_CSP : PUBLIC_CSP);
+      } else {
+        headers.set('Content-Security-Policy', PUBLIC_CSP);
+        if (url.pathname === '/') headers.set('Cache-Control', 'no-store');
+      }
     }
     return new Response(assetResponse.body, {
       status: assetResponse.status,
@@ -105,6 +122,11 @@ async function handleApi(request, env, ctx, url) {
     await enforceRateLimit(request, env, 'website-request-submit', 6, 60 * 60);
     return handleWebsiteRequestSubmission(request, env);
   }
+
+  const payment = await handlePaymentRoutes(request, env, url, path, method, {
+    HttpError, jsonResponse, readJson, enforceRateLimit, assertAllowedOrigin, cleanText, requiredText, optionalText, sha256Hex, constantTimeEqual, clampInteger
+  });
+  if (payment) return payment;
 
   if (path === '/api/webhooks/meta' && (method === 'GET' || method === 'POST')) {
     return handleMeta(request, env);
@@ -153,7 +175,7 @@ async function handleApi(request, env, ctx, url) {
 }
 
 function allowedOrigins(env) {
-  const configured = String(env.ALLOWED_ORIGINS || 'https://consilium-bhl.pages.dev');
+  const configured = String(env.ALLOWED_ORIGINS || '');
   return new Set(configured.split(',').map((value) => value.trim()).filter(Boolean));
 }
 
@@ -284,7 +306,7 @@ function computeAvailableSlots(date, bookings, now) {
   return slots;
 }
 
-const WEBSITE_SERVICES = new Set(['Website', 'App', 'Software building', 'General enquiry']);
+const WEBSITE_SERVICES = new Set(['Website', 'App', 'Custom software', 'Custom design', 'Software building', 'General enquiry']);
 
 async function handleWebsiteRequestSubmission(request, env) {
   const body = await readJson(request);
@@ -699,7 +721,7 @@ async function handleAdminLogin(request, env) {
      VALUES (?, ?, ?, ?, ?)`
   ).bind(sessionHash, now.toISOString(), expires.toISOString(), now.toISOString(), ipHash).run();
 
-  const cookie = `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}`;
+  const cookie = `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_TTL_SECONDS}`;
   return jsonResponse(request, env, { ok: true, authenticated: true, expiresAt: expires.toISOString() }, 200, { 'Set-Cookie': cookie });
 }
 
@@ -751,13 +773,17 @@ async function handleAdminLogout(request, env) {
     const hash = await sha256Hex(token);
     await env.DB.prepare('DELETE FROM admin_sessions WHERE session_hash = ?').bind(hash).run();
   }
-  const cookie = `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+  const cookie = `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
   return jsonResponse(request, env, { ok: true }, 200, { 'Set-Cookie': cookie });
 }
 
 async function handleAdminRoutes(request, env, url, path, method, session) {
   const command = await handleCommand(request, env, url, path, method);
   if (command) return command;
+  if (path === '/api/admin/orders' && method === 'GET') {
+    await enforceRateLimit(request, env, 'admin-read', 180, 60);
+    return listOrders(request, env, url, { jsonResponse, clampInteger });
+  }
   if (path === '/api/admin/website-requests' && method === 'GET') {
     await enforceRateLimit(request, env, 'admin-read', 180, 60);
     return listWebsiteRequests(request, env, url);

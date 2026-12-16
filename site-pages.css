@@ -1,0 +1,24 @@
+/* Light/dark theme for the Apply and legal pages. Loaded after each page's own styles. */
+:root{--bg:var(--c-bg);--fg:var(--c-fg);--muted:var(--c-muted);--line:var(--c-line)}
+html,body{background:var(--c-bg)!important;color:var(--c-fg)}
+.label,.hint,.privacy,.policy-meta,footer,.policy-footer,.cal-weekdays span,.cal-status,.cal-loading{color:var(--c-faint)}
+.back,.policy-back,.policy-links a,.cal-prompt{color:var(--c-muted)}
+.policy-links a:hover,.back:hover,.policy-back:hover{color:var(--c-fg)}
+.intro p,.policy-section p,.policy-section li,.success p{color:var(--c-muted)}
+label,.field-label,.check,.cal-selected,.cal-nav button,.cal-day,.cal-slot,#form-error,.booking-calendar .cal-error{color:var(--c-fg)}
+input,select,textarea{background:var(--c-bg3)!important;color:var(--c-fg)!important;border-color:var(--c-line2)!important}
+input:focus,select:focus,textarea:focus{border-color:var(--c-fg)!important}
+::placeholder{color:var(--c-faint)}
+.check input{accent-color:var(--c-fg)}
+.submit{background:var(--c-inv-bg)!important;color:var(--c-inv-fg)!important;border-color:var(--c-inv-bg)!important}
+.submit:hover{background:var(--c-bg)!important;color:var(--c-fg)!important;border-color:var(--c-fg)!important}
+.success,.policy-note{border-color:var(--c-line2)}
+.policy-note{color:var(--c-muted)}
+.success .ref,#success-reference{color:var(--c-fg)!important}
+.star path{fill:var(--c-fg)!important}
+.booking-calendar{background:var(--c-bg3);border-color:var(--c-line2)}
+.cal-nav button,.cal-day,.cal-slot{background:var(--c-bg);border-color:var(--c-line2)}
+.cal-slot:hover,.cal-nav button:hover{border-color:var(--c-fg)}
+.cal-day.selected,.cal-slot.selected{background:var(--c-inv-bg);color:var(--c-inv-fg);border-color:var(--c-inv-bg)}
+.cal-day.today{border-color:var(--c-fg)}
+.booking-calendar button:focus-visible{outline-color:var(--c-fg)}

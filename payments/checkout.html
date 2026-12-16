@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Checkout — Consilium</title>
+<meta name="robots" content="noindex, nofollow">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="commerce.css">
+</head>
+<body data-keep-title>
+<header id="site-header"></header>
+<main>
+<div class="wrap pay">
+ <section>
+  <a class="crumb" id="back" href="templates.html" data-i18n="pay.back">← Back to template</a>
+  <h1 data-i18n="pay.title">Checkout</h1>
+  <div class="notice" id="offline" hidden data-i18n="pay.offline">Online payment is not available yet. Please contact Consilium to purchase this website.</div>
+  <form id="pay-form" novalidate autocomplete="on">
+   <div class="panel"><h2 data-i18n="pay.billing">Billing details</h2>
+    <div class="fields">
+     <div class="field full"><label for="f-name" data-i18n="pay.name">Full name</label><input id="f-name" name="name" autocomplete="name" maxlength="120" required></div>
+     <div class="field full"><label for="f-email" data-i18n="pay.email">Email address</label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+     <div class="field"><label for="f-company" data-i18n="pay.company">Company (optional)</label><input id="f-company" name="company" autocomplete="organization" maxlength="120"></div>
+     <div class="field"><label for="f-country" data-i18n="pay.country">Country</label><input id="f-country" name="country" autocomplete="country-name" maxlength="80"></div>
+    </div>
+   </div>
+   <div class="panel" id="stripe-panel" style="margin-top:20px"><h2 data-i18n="pay.card">Payment</h2><div class="method-heading">Cards and wallets · Securely processed by Stripe</div><div class="method-logos" aria-label="Visa, Mastercard, Apple Pay and Google Pay"><span class="visa">VISA</span><span class="mastercard"><i></i><i></i></span><span class="wallet-word">Apple Pay</span><span class="wallet-word">Google Pay</span><span class="wallet-word">Stripe</span></div><div id="payment-element"></div>
+    <p class="secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><span data-i18n="pay.secure">Payments are processed securely by Stripe. Card details never touch Consilium servers.</span></p>
+   </div>
+   <div class="panel paypal-panel" id="paypal-panel" style="margin-top:16px" hidden><div class="method-heading">Or pay with PayPal</div><div id="paypal-button-container"></div></div>
+   <p class="err" id="pay-error" role="alert" aria-live="assertive" hidden></p>
+   <button class="btn full" id="pay-btn" type="submit" data-i18n="pay.purchase" disabled>Purchase this website</button>
+   <p class="secure" style="margin-top:14px"><span data-i18n="pay.terms">By purchasing you agree to the Terms of Use.</span></p>
+  </form>
+ </section>
+ <aside class="panel invoice" aria-labelledby="inv-h">
+  <h2 id="inv-h" data-i18n="pay.summary">Order summary</h2>
+  <div class="thumb protect"><img id="inv-img" alt="" draggable="false"></div>
+  <dl>
+   <div class="line"><dt data-i18n="pay.item">Website template</dt><dd id="inv-title">—</dd></div>
+   <div class="line"><dt data-i18n="pay.price">Price</dt><dd id="inv-price">—</dd></div>
+   <div class="line"><dt data-i18n="pay.delivery">Digital delivery</dt><dd>✓</dd></div>
+   <div class="line total"><dt data-i18n="pay.total">Total due today</dt><dd id="inv-total">—</dd></div>
+  </dl>
+  <p class="note" data-i18n="pay.deliveryNote">You receive the complete website files (HTML, CSS, JavaScript, images and fonts) as a download right after payment, with a deployment guide.</p>
+ </aside>
+</div>
+</main>
+<footer class="site-foot"><div class="wrap"><span>© 2026 Consilium</span><span class="pol"><a href="privacy-policy.html" data-i18n="nav.privacy">Privacy Policy</a> · <a href="terms-of-use.html" data-i18n="nav.terms">Terms of Use</a></span></div></footer>
+<script src="i18n.js" defer></script><script src="i18n-extra.js" defer></script><script src="site.js" defer></script><script src="protect.js" defer></script><script src="checkout.js" defer></script>
+</body>
+</html>

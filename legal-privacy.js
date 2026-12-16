@@ -1,1 +1,0 @@
-window.addEventListener('load',function(){const render=()=>{const c=document.getElementById('policy-content');const d=window.ConsiliumI18n.dict[window.ConsiliumI18n.getLanguage()];document.title=d.legal.privacy.title+' — Consilium';c.innerHTML=d.legal.privacy.body;};render();document.addEventListener('consilium:language',render);});

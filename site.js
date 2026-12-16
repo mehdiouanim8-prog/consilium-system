@@ -52,8 +52,8 @@
       '<div class="sb-in">' +
         '<a class="sb-brand" href="index.html" aria-label="Consilium home">' + STAR + '<span>Consilium</span></a>' +
         '<nav class="sb-menu" id="sb-menu" aria-label="Main"><ul>' +
-          '<li><a class="sb-link" href="index.html#who-we-are" data-i18n="menu.whoWeAre">' + d.whoWeAre + '</a></li>' +
-          '<li><a class="sb-link" href="index.html#what-we-do" data-i18n="menu.whatWeDo">' + d.whatWeDo + '</a></li>' +
+          '<li><a class="sb-link" href="who-we-are.html" data-i18n="menu.whoWeAre">' + d.whoWeAre + '</a></li>' +
+          '<li><a class="sb-link" href="what-we-do.html" data-i18n="menu.whatWeDo">' + d.whatWeDo + '</a></li>' +
           '<li><button type="button" class="sb-link sb-drop" aria-expanded="false" aria-controls="sb-mega-services"><span data-i18n="menu.services">' + d.services + '</span>' + CHEV + '</button>' +
             '<div class="sb-mega" id="sb-mega-services" hidden><div class="sb-mega-in">' +
               '<h2 class="sb-mega-title" data-i18n="menu.industriesTitle">' + d.industriesTitle + '</h2>' +

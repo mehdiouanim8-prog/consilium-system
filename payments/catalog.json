@@ -1,0 +1,274 @@
+{
+  "products": [
+    {
+      "sku": "resto",
+      "title": "Saveurs",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "resto",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "bakery",
+      "title": "Douceur",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "bakery",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "travel",
+      "title": "Atlas Tours",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "travel",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "clinic",
+      "title": "ClinicCare",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "clinic",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "spa",
+      "title": "Sérénité",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "spa",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "law",
+      "title": "Prestige Legal",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "law",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "corp",
+      "title": "Consulting+",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "corp",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "realty",
+      "title": "Estate+",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "realty",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "shop",
+      "title": "ShopFlow",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "shop",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "auto",
+      "title": "AutoX",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "auto",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "gym",
+      "title": "IronFit",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "gym",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "edu",
+      "title": "EduPro",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "edu",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "elan",
+      "title": "Maison Élan",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "elan",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "roast",
+      "title": "Roastery 17",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "roast",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "crave",
+      "title": "Crave Kitchen",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "crave",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "denta",
+      "title": "DentaCare Studio",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "denta",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "lab",
+      "title": "LabPoint",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "lab",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "physio",
+      "title": "Motion Physio",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "physio",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "ledger",
+      "title": "Ledger Advisory",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "ledger",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "forma",
+      "title": "Forma Atelier",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "forma",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "talent",
+      "title": "TalentBridge",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "talent",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "volt",
+      "title": "Volt Market",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "volt",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "botan",
+      "title": "Botanique Beauty",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "botan",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "casa",
+      "title": "Casa Living",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "casa",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "flow",
+      "title": "Flow Method",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "flow",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "dance",
+      "title": "Motion Dance",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "dance",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    },
+    {
+      "sku": "arena",
+      "title": "Arena Active",
+      "active": true,
+      "price_minor": 49900,
+      "currency": "USD",
+      "deliverable_id": "arena",
+      "version": "1.0.0",
+      "tax_category": "digital_goods"
+    }
+  ]
+}

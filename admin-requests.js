@@ -64,6 +64,17 @@
       var dl = document.createElement('dl');
       dl.append(field('Website', r.template_id), field('Amount', money(r.amount_cents, r.currency)), field('Payment provider', r.payment_provider || 'stripe'), field('Payment method', r.payment_method || '—'), field('Provider reference', r.paypal_capture_id || r.stripe_payment_intent_id || r.paypal_order_id || '—'), field('Email', r.email, 'mailto:' + r.email), field('Company', r.company), field('Country', r.country), field('Downloads', String(r.download_count)));
       var actions = document.createElement('div'); actions.className = 'order-admin-actions';
+      if (r.status === 'awaiting_payment' || r.status === 'processing') {
+        var reconcile = document.createElement('button'); reconcile.type = 'button'; reconcile.className = 'button button-outline'; reconcile.textContent = 'Reconcile payment';
+        reconcile.addEventListener('click', function () {
+          reconcile.disabled = true; reconcile.textContent = 'Checking…';
+          fetch('/api/admin/orders/' + encodeURIComponent(r.reference) + '/reconcile', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+            .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, data: d }; }); })
+            .then(function (result) { if (!result.ok || !result.data || !result.data.ok) throw new Error((result.data && result.data.message) || 'Reconciliation failed.'); loadOrders(); })
+            .catch(function (error) { reconcile.disabled = false; reconcile.textContent = 'Reconcile payment'; oMsg.textContent = error.message; });
+        });
+        actions.appendChild(reconcile);
+      }
       if (r.status === 'paid') {
         var refund = document.createElement('button'); refund.type = 'button'; refund.className = 'button button-outline'; refund.textContent = 'Issue full refund';
         refund.addEventListener('click', function () {

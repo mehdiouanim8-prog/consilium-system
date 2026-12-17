@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+<title>Secure checkout — Consilium</title><meta name="robots" content="noindex,nofollow">
+<script src="theme.js"></script><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="commerce.css">
+</head>
+<body data-keep-title>
+<header id="site-header"></header>
+<main class="wrap pay pay-production checkout-layout">
+  <section class="checkout-main">
+    <p class="label">CONSILIUM / COMMERCE</p><h1>Complete your purchase.</h1>
+    <p class="checkout-intro">A secure checkout for your selected website. Your files are released after payment is verified.</p>
+    <section class="panel checkout-section" aria-labelledby="customer-heading">
+      <div class="section-heading"><span class="step-index">01</span><h2 id="customer-heading">CUSTOMER INFORMATION</h2></div>
+      <div class="fields">
+        <div class="field"><label for="full-name">Full name</label><input id="full-name" name="name" autocomplete="name" maxlength="120" required></div>
+        <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+        <div class="field"><label for="company">Company <span>(optional)</span></label><input id="company" name="company" autocomplete="organization" maxlength="120"></div>
+        <div class="field"><label for="country">Country code</label><input id="country" name="country" autocomplete="country" maxlength="2" placeholder="US"></div>
+      </div>
+    </section>
+    <section class="panel checkout-section" aria-labelledby="payment-heading">
+      <div class="section-heading"><span class="step-index">02</span><h2 id="payment-heading">PAYMENT METHOD</h2></div>
+      <p class="method-intro">Choose an available payment provider. Payment details are handled by the provider.</p>
+      <div class="payment-options">
+        <label class="provider-choice" id="stripe-choice"><input type="radio" name="provider" value="stripe"><span><strong>Card and digital wallets</strong><small>Visa · Mastercard · Apple Pay · Google Pay</small><small class="provider-sub">Processed securely by Stripe. Wallets appear only where supported.</small></span><b>STRIPE</b></label>
+        <label class="provider-choice" id="paypal-choice"><input type="radio" name="provider" value="paypal"><span><strong>PayPal</strong><small>Pay using your PayPal account.</small></span><b>PayPal</b></label>
+      </div>
+      <p id="availability-note" class="checkout-note" role="status">Checking payment availability…</p>
+      <div class="checkout-consent"><label><input id="terms" type="checkbox"><span>I agree to the <a href="terms-of-use.html" target="_blank" rel="noopener">Terms of Use</a> and acknowledge the <a href="privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label></div>
+      <button class="btn payment-action" id="pay-button" type="button" disabled>Continue to secure payment</button>
+      <div id="paypal-button-container" hidden></div>
+      <p id="checkout-error" class="checkout-error" role="alert" hidden></p>
+      <p class="checkout-legal">No card number or security code is collected by Consilium. Your order is confirmed only after server-side payment verification.</p>
+    </section>
+  </section>
+  <aside class="panel checkout-summary" aria-labelledby="summary-heading">
+    <p class="label">YOUR ORDER</p><h2 id="summary-heading">Order summary</h2>
+    <div class="summary-product"><img id="product-image" src="" alt="Website preview"><div><strong id="product-title">Loading selected website…</strong><p id="product-description">Digital website template</p></div></div>
+    <dl class="summary-lines"><div class="line"><dt>Licence</dt><dd>Website template</dd></div><div class="line"><dt>Subtotal</dt><dd id="subtotal">—</dd></div><div class="line"><dt>Tax</dt><dd>Not calculated</dd></div><div class="line total"><dt>Total</dt><dd id="total">—</dd></div></dl>
+    <p class="summary-note">One-time payment. No subscription. Any applicable tax will be handled according to the merchant's configured tax obligations.</p>
+    <div class="summary-assurance"><span>✓</span><span>Secure provider checkout and verified digital delivery.</span></div>
+  </aside>
+</main>
+<footer class="site-foot"><div class="wrap"><span>© 2026 Consilium</span><span class="pol"><a href="privacy-policy.html">Privacy Policy</a> · <a href="terms-of-use.html">Terms of Use</a></span></div></footer>
+<script src="i18n.js" defer></script><script src="i18n-extra.js" defer></script><script src="site.js" defer></script><script src="checkout.js" defer></script>
+</body></html>

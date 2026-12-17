@@ -1,5 +1,5 @@
 import { handleCommand, handleMeta, handleOAuth } from './os.js';
-import { handlePaymentRoutes, listOrders, refundOrder } from './payments.js';
+import { handlePaymentRoutes, listOrders, refundOrder, reconcileOrder } from './payments.js';
 const TIME_ZONE = 'Africa/Casablanca';
 const ADMIN_EMAIL = 'consilium.consultinghq@gmail.com';
 const SLOT_MINUTES = 45;
@@ -788,6 +788,11 @@ async function handleAdminRoutes(request, env, url, path, method, session) {
   if (refundMatch && method === 'POST') {
     await enforceRateLimit(request, env, 'admin-refund', 6, 60 * 60);
     return refundOrder(request, env, decodeURIComponent(refundMatch[1]), { HttpError, jsonResponse });
+  }
+  const reconcileMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/reconcile$/);
+  if (reconcileMatch && method === 'POST') {
+    await enforceRateLimit(request, env, 'admin-payment-reconcile', 20, 60 * 60);
+    return reconcileOrder(env, decodeURIComponent(reconcileMatch[1]), { HttpError });
   }
   if (path === '/api/admin/website-requests' && method === 'GET') {
     await enforceRateLimit(request, env, 'admin-read', 180, 60);

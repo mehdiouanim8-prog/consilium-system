@@ -7,7 +7,9 @@
     reference: q.get('ref') || '',
     claim: q.get('claim') || '',
     payment_intent: q.get('payment_intent') || '',
-    payment_intent_client_secret: q.get('payment_intent_client_secret') || ''
+    payment_intent_client_secret: q.get('payment_intent_client_secret') || '',
+    session_id: q.get('session_id') || '',
+    paypal_order_id: q.get('token') || ''
   };
   // Remove claim tokens and Stripe client secrets from browser history immediately.
   history.replaceState(null, '', 'order.html?ref=' + encodeURIComponent(body.reference));

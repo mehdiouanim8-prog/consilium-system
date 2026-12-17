@@ -62,8 +62,21 @@
       var when = document.createElement('span'); when.className = 'muted small'; when.textContent = fmt(r.paid_at || r.created_at);
       head.append(left, when);
       var dl = document.createElement('dl');
-      dl.append(field('Website', r.template_id), field('Amount', money(r.amount_cents, r.currency)), field('Email', r.email, 'mailto:' + r.email), field('Company', r.company), field('Country', r.country), field('Downloads', String(r.download_count)));
-      card.append(head, dl); oList.appendChild(card);
+      dl.append(field('Website', r.template_id), field('Amount', money(r.amount_cents, r.currency)), field('Payment provider', r.payment_provider || 'stripe'), field('Payment method', r.payment_method || '—'), field('Provider reference', r.paypal_capture_id || r.stripe_payment_intent_id || r.paypal_order_id || '—'), field('Email', r.email, 'mailto:' + r.email), field('Company', r.company), field('Country', r.country), field('Downloads', String(r.download_count)));
+      var actions = document.createElement('div'); actions.className = 'order-admin-actions';
+      if (r.status === 'paid') {
+        var refund = document.createElement('button'); refund.type = 'button'; refund.className = 'button button-outline'; refund.textContent = 'Issue full refund';
+        refund.addEventListener('click', function () {
+          if (!window.confirm('Issue a full refund for ' + r.reference + '? This will revoke the download link.')) return;
+          refund.disabled = true; refund.textContent = 'Submitting…';
+          fetch('/api/admin/orders/' + encodeURIComponent(r.reference) + '/refund', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+            .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, data: d }; }); })
+            .then(function (result) { if (!result.ok || !result.data || !result.data.ok) throw new Error((result.data && result.data.message) || 'Refund was not confirmed.'); loadOrders(); })
+            .catch(function (error) { refund.disabled = false; refund.textContent = 'Issue full refund'; oMsg.textContent = error.message; });
+        });
+        actions.appendChild(refund);
+      }
+      card.append(head, dl, actions); oList.appendChild(card);
     });
   }
   function loadOrders() {

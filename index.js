@@ -19,6 +19,8 @@ const DIR_RULES = [
 ];
 const TEMPLATES = JSON.parse(fsSync.readFileSync(path.join(PUBLIC_DIR, 'templates-data.json'), 'utf8'));
 const TEMPLATE_META = Object.fromEntries(Object.entries(TEMPLATES).map(([id, t]) => [id, { title: t.title }]));
+const COMMERCE_CATALOG = JSON.parse(fsSync.readFileSync(path.join(PUBLIC_DIR, 'payments', 'catalog.json'), 'utf8'));
+const PRODUCT_CATALOG = Array.isArray(COMMERCE_CATALOG.products) ? COMMERCE_CATALOG.products : [];
 let DELIVERY_MANIFEST = {};
 try { DELIVERY_MANIFEST = JSON.parse(fsSync.readFileSync(path.join(PUBLIC_DIR, 'deliverables', 'manifest.json'), 'utf8')); } catch (_e) { /* no deliverables yet */ }
 async function readDeliverable(id) {
@@ -108,7 +110,16 @@ function buildEnv(db) {
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    STRIPE_MERCHANT_ELIGIBLE: String(process.env.STRIPE_MERCHANT_ELIGIBLE || '').toLowerCase(),
+    PAYPAL_ENABLE_APPLE_PAY: String(process.env.PAYPAL_ENABLE_APPLE_PAY || '').toLowerCase(),
+    PAYPAL_ENABLE_GOOGLE_PAY: String(process.env.PAYPAL_ENABLE_GOOGLE_PAY || '').toLowerCase(),
+    PAYPAL_CLIENT_ID: process.env.PAYPAL_CLIENT_ID,
+    PAYPAL_CLIENT_SECRET: process.env.PAYPAL_CLIENT_SECRET,
+    PAYPAL_ENV: String(process.env.PAYPAL_ENV || 'sandbox').toLowerCase(),
+    PAYPAL_WEBHOOK_ID: process.env.PAYPAL_WEBHOOK_ID,
+    PAYPAL_MERCHANT_COUNTRY: String(process.env.PAYPAL_MERCHANT_COUNTRY || 'MA').toUpperCase(),
     TEMPLATE_META,
+    PRODUCT_CATALOG,
     readDeliverable,
     BREVO_API_KEY: process.env.BREVO_API_KEY,
     BREVO_FROM_EMAIL: process.env.BREVO_FROM_EMAIL,
@@ -119,6 +130,28 @@ function buildEnv(db) {
     META_GRAPH_VERSION: process.env.META_GRAPH_VERSION || 'v27.0',
     LINKEDIN_VERSION: process.env.LINKEDIN_VERSION || '202611'
   };
+}
+
+
+async function syncCommerceCatalog(env) {
+  if (!PRODUCT_CATALOG.length) throw new Error('The private payments/catalog.json contains no products.');
+  for (const product of PRODUCT_CATALOG) {
+    const valid = product && /^[a-z0-9-]{2,30}$/.test(product.sku)
+      && TEMPLATES[product.sku] && DELIVERY_MANIFEST[product.deliverable_id]
+      && Number.isSafeInteger(product.price_minor) && product.price_minor > 0
+      && /^[A-Z]{3}$/.test(product.currency) && product.version;
+    if (!valid) throw new Error(`Invalid or unfulfillable commerce catalogue record: ${product && product.sku}`);
+    await env.DB.prepare(
+      `INSERT INTO commerce_products (sku, title, active, price_minor, currency, deliverable_id, version, tax_category, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (sku) DO UPDATE SET title = EXCLUDED.title, active = EXCLUDED.active,
+         price_minor = EXCLUDED.price_minor, currency = EXCLUDED.currency,
+         deliverable_id = EXCLUDED.deliverable_id, version = EXCLUDED.version,
+         tax_category = EXCLUDED.tax_category, updated_at = EXCLUDED.updated_at`
+    ).bind(product.sku, String(product.title).slice(0, 160), product.active === true, product.price_minor,
+      product.currency, product.deliverable_id, String(product.version).slice(0, 40),
+      String(product.tax_category || 'digital_goods').slice(0, 40), new Date().toISOString()).run();
+  }
 }
 
 async function readBody(req) {
@@ -171,7 +204,7 @@ async function sendResponse(res, response) {
 function securityHeaders(response) {
   // Railway terminates TLS; tell browsers to keep using HTTPS for this origin.
   response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
-  if (!response.headers.has('Permissions-Policy')) response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")');
+  if (!response.headers.has('Permissions-Policy')) response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com" "https://www.paypal.com" "https://pay.google.com")');
   return response;
 }
 
@@ -180,8 +213,10 @@ async function main() {
   pool.query('SELECT 1').catch(() => {});
   await runMigrations(pool);
   const env = buildEnv(wrapPool(pool));
+  await syncCommerceCatalog(env);
 
-  if (!(env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY && env.STRIPE_WEBHOOK_SECRET)) console.warn('NOTICE: Stripe is not fully configured (STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET). Checkout will stay disabled until it is.');
+  if (!(env.STRIPE_MERCHANT_ELIGIBLE === 'true' && env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY && env.STRIPE_WEBHOOK_SECRET)) console.warn('NOTICE: Stripe is disabled until an eligible merchant confirms approval and all three Stripe keys are configured.');
+  if (!(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_WEBHOOK_ID && ['sandbox', 'live'].includes(env.PAYPAL_ENV))) console.warn('NOTICE: PayPal checkout is disabled until its client credentials, environment and webhook ID are configured.');
   if (!process.env.APP_ORIGIN) console.warn('NOTICE: APP_ORIGIN is not set. Set it to your https site address (for example https://consilium.up.railway.app).');
   if (!env.ADMIN_PASSWORD) console.warn('WARNING: ADMIN_PASSWORD is not set; administrator sign-in is disabled.');
   const provider = emailProvider(env);

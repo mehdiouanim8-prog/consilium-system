@@ -3,11 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Consilium application management and appointment scheduling system (Node.js + PostgreSQL on Railway).",
-  "engines": { "node": ">=20" },
+  "description": "Consilium application with PostgreSQL-backed commerce and provider-neutral payment fulfilment.",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node index.js",
-    "migrate": "node migrate.js"
+    "migrate": "node migrate.js",
+    "test": "node --test"
   },
-  "dependencies": { "pg": "^8.13.0" }
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
 }

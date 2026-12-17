@@ -1,5 +1,5 @@
 import { handleCommand, handleMeta, handleOAuth } from './os.js';
-import { handlePaymentRoutes, listOrders } from './payments.js';
+import { handlePaymentRoutes, listOrders, refundOrder } from './payments.js';
 const TIME_ZONE = 'Africa/Casablanca';
 const ADMIN_EMAIL = 'consilium.consultinghq@gmail.com';
 const SLOT_MINUTES = 45;
@@ -19,7 +19,7 @@ const ALLOWED_OBJECTIVES = new Set([
 
 const ADMIN_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
 const PUBLIC_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; frame-src 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'";
-const CHECKOUT_CSP = "default-src 'self'; script-src 'self' https://js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.stripe.com; font-src 'self'; connect-src 'self' https://api.stripe.com https://m.stripe.network https://r.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com https://m.stripe.network; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'";
+const CHECKOUT_CSP = "default-src 'self'; script-src 'self' https://js.stripe.com https://*.paypal.com https://*.paypalobjects.com https://applepay.cdn-apple.com https://pay.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.stripe.com https://*.paypal.com https://*.paypalobjects.com; font-src 'self'; connect-src 'self' https://api.stripe.com https://m.stripe.network https://r.stripe.com https://api-m.paypal.com https://api-m.sandbox.paypal.com https://*.paypal.com https://*.paypalobjects.com https://applepay.cdn-apple.com https://pay.google.com; frame-src https://js.stripe.com https://hooks.stripe.com https://m.stripe.network https://*.paypal.com https://*.paypalobjects.com https://pay.google.com; worker-src 'self' blob:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'";
 
 class HttpError extends Error {
   constructor(status, code, message) {
@@ -783,6 +783,11 @@ async function handleAdminRoutes(request, env, url, path, method, session) {
   if (path === '/api/admin/orders' && method === 'GET') {
     await enforceRateLimit(request, env, 'admin-read', 180, 60);
     return listOrders(request, env, url, { jsonResponse, clampInteger });
+  }
+  const refundMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/refund$/);
+  if (refundMatch && method === 'POST') {
+    await enforceRateLimit(request, env, 'admin-refund', 6, 60 * 60);
+    return refundOrder(request, env, decodeURIComponent(refundMatch[1]), { HttpError, jsonResponse });
   }
   if (path === '/api/admin/website-requests' && method === 'GET') {
     await enforceRateLimit(request, env, 'admin-read', 180, 60);

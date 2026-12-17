@@ -89,3 +89,5 @@ dl dd{font-size:15px;line-height:1.5;margin:0;overflow-wrap:anywhere;white-space
 .request-card dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#888}
 .request-card dd{margin:3px 0 0;word-break:break-word}
 .request-card .msg{white-space:pre-wrap;border-top:1px solid #303030;padding-top:12px;line-height:1.55}
+.order-admin-actions{display:flex;justify-content:flex-end;padding-top:14px;border-top:1px solid var(--line,#333)}
+.order-admin-actions .button{min-height:38px;padding:0 14px;font-size:12px}

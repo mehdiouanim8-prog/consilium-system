@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="intro.css">
 </head>
-<body class="home-page">
+<body>
 <div id="intro" aria-hidden="true">
   <svg class="i-star" id="i-star" viewBox="0 0 100 100"><g id="i-shake"><g id="i-pieces"></g><path id="i-final" d="M50 0 L59 39 L84 16 L66 43 L100 50 L66 57 L84 84 L59 61 L50 100 L41 61 L16 84 L34 57 L0 50 L34 43 L16 16 L41 39 Z"/></g></svg>
   <div class="i-wordwrap"><span class="i-word" id="i-word">Consilium</span></div>
@@ -19,14 +19,12 @@
 <header id="site-header"></header>
 <div class="language-gate" id="language-gate" hidden><div class="gate-options"><button type="button" data-language="en">EN</button><span>|</span><button type="button" data-language="fr">FR</button><span>|</span><button type="button" data-language="ar">AR</button></div></div>
 <main>
-<section class="home-hero" aria-label="Consilium introduction">
-  <div class="wrap home-hero-content">
-    <div class="inner">
-      <p class="eyebrow" data-i18n="home.eyebrow">Intelligence. Roadmapping. Execution. Fulfillment.</p>
-      <h1><span>Precision in<br>Every Decision.</span></h1>
-      <p class="hero-copy" data-i18n="home.heroCopy">A precise, intelligence-driven approach to opportunity, real growth, and the decisions that move you forward.</p>
-    </div>
-  </div>
+<section class="wrap home-hero">
+<div class="inner">
+<p class="eyebrow" data-i18n="home.eyebrow">Intelligence. Roadmapping. Execution. Fulfillment.</p>
+<h1><span data-i18n="home.heroTitle">Precision in<br>every decision.</span></h1>
+<p class="hero-copy" data-i18n="home.heroCopy">A precise, intelligence-driven approach to opportunity, real growth, and the decisions that move you forward.</p>
+</div>
 </section>
 <div class="wrap statement"><p>We build relationships, not engagements: a house for people who want to decide well, and to belong to something that holds its standard.</p></div>
 <div class="wrap">
@@ -36,28 +34,18 @@
 <div class="pillar"><span class="n">03</span><h3>Storytelling</h3><p>Every decision has a story: where it began, what it risked and what it made possible. We help you tell it, and live up to it.</p></div>
 </div>
 </div>
-<section class="connection-section" aria-label="Connected-points graphic">
-  <div class="wrap connection-layout">
-    <div class="connection-graphic" role="img" aria-label="Abstract network of connected points">
-      <svg viewBox="0 0 620 470" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <g class="connection-lines">
-          <path d="M92 108 L250 76 L388 142 L526 88 M92 108 L174 238 L310 202 L388 142 M174 238 L118 370 L310 202 L450 340 L526 88 M310 202 L310 420 M388 142 L450 340 M118 370 L310 420 L450 340" />
-          <path d="M250 76 L310 202 L526 88 M92 108 L310 202 L450 340" />
-        </g>
-        <g class="connection-nodes">
-          <circle cx="92" cy="108" r="7"/><circle cx="250" cy="76" r="5"/><circle cx="388" cy="142" r="8"/><circle cx="526" cy="88" r="5"/>
-          <circle cx="174" cy="238" r="6"/><circle class="node-core" cx="310" cy="202" r="14"/><circle cx="118" cy="370" r="5"/><circle cx="450" cy="340" r="7"/><circle cx="310" cy="420" r="5"/>
-        </g>
-      </svg>
-      <span class="connection-orbit orbit-one"></span><span class="connection-orbit orbit-two"></span>
-    </div>
-  </div>
+<section class="cine band" data-scenes="lines,contours,pulse" data-pal="trust" aria-label="A world worth belonging to">
+<canvas class="cine-canvas" aria-hidden="true"></canvas>
+<video class="cine-video" muted loop playsinline preload="metadata" data-video="media/home.mp4"></video>
+<div class="cine-vignette"></div><div class="cine-grain"></div>
+<div class="band-title"><div class="wrap"><h2>A world worth belonging to.</h2></div></div>
+<div class="cine-captions" aria-hidden="true"><p>Identity</p><p>Exclusivity</p><p>Story</p></div>
 </section>
 <section class="wrap closing">
 <p class="label" data-i18n="home.finalLabel">Built around your next move</p><h2 data-i18n="home.finalTitle">Better decisions.<br>Greater possibilities.</h2><p data-i18n="home.finalCopy">Whether you are building, growing, investing, or exploring a new direction, begin with a clear conversation about what you want to achieve.</p>
 </section>
 </main>
 <footer class="site-foot"><div class="wrap"><span>© 2026 Consilium</span><span class="pol"><a href="privacy-policy.html" data-i18n="nav.privacy">Privacy Policy</a> · <a href="terms-of-use.html" data-i18n="nav.terms">Terms of Use</a></span></div></footer>
-<script src="i18n.js" defer></script><script src="i18n-extra.js" defer></script><script src="site.js" defer></script><script src="intro.js" defer></script><script src="home.js" defer></script>
+<script src="i18n.js" defer></script><script src="i18n-extra.js" defer></script><script src="site.js" defer></script><script src="intro.js" defer></script><script src="cinema.js" defer></script><script src="media.js" defer></script>
 </body>
 </html>

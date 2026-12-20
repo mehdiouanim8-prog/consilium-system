@@ -92,31 +92,19 @@ body.home-page #site-header.sitebar.is-scrolled{background:var(--c-bg);color:var
 body.home-page #site-header.sitebar.is-scrolled .sb-cta{border-color:var(--c-inv-bg);background:var(--c-inv-bg);color:var(--c-inv-fg)}
 body.home-page #site-header.sitebar .sb-mega{color:var(--c-fg)}
 .home-hero{position:relative;isolation:isolate;min-height: min(850px,100svh);height:100svh;max-height:1000px;display:flex;align-items:center;overflow:hidden;background:#0b0c10;color:#fff;padding:clamp(130px,17vh,190px) 0 100px}
-.home-hero-video,.home-hero-shade{position:absolute;inset:0;width:100%;height:100%;}
-.home-hero-video{z-index:-2;object-fit:cover;object-position:center 48%;background:#0b0c10}
-.home-hero-shade{z-index:-1;background:linear-gradient(90deg,rgba(5,7,12,.82) 0%,rgba(5,7,12,.58) 43%,rgba(5,7,12,.16) 100%),linear-gradient(0deg,rgba(5,7,12,.44),transparent 40%,rgba(5,7,12,.2))}
+.home-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,#10131a 0%,#1c2028 55%,#252a34 100%)}
 .home-hero-content{position:relative;z-index:1;width:min(1120px,calc(100% - 48px));margin:0 auto}
 .home-hero .inner{max-width:850px}
 .home-hero .eyebrow{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.78);font-weight:500;margin:0 0 27px;transform:translateX(clamp(5px,.55vw,9px))}
 .home-hero h1{font-size:clamp(58px,10vw,110px);line-height:.98;letter-spacing:-.04em;font-weight:500;max-width:850px;margin:0;color:#fff}
 .home-hero .hero-copy{max-width:610px;font-size:clamp(19px,2.3vw,23px);font-weight:300;line-height:1.55;color:rgba(255,255,255,.82);margin:28px 0 0}
-.hero-film-toggle{position:absolute;z-index:2;right:max(24px,calc((100% - 1120px)/2));bottom:34px;display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid rgba(255,255,255,.58);border-radius:2px;background:rgba(7,9,14,.28);color:#fff;font:500 12px "IBM Plex Sans Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(8px);transition:background .2s ease,border-color .2s ease}
-.hero-film-toggle:hover{background:rgba(255,255,255,.14);border-color:#fff}
-.hero-film-toggle:focus-visible{outline:2px solid #fff;outline-offset:4px}
-.film-toggle-icon{font-size:15px;line-height:1;min-width:12px;text-align:center}
-.hero-film-caption{position:absolute;left:max(24px,calc((100% - 1120px)/2));bottom:43px;color:rgba(255,255,255,.62);font-size:10px;letter-spacing:.2em}
 .connection-section{position:relative;overflow:hidden;padding:clamp(76px,10vw,140px) 0;background:var(--c-bg);color:var(--c-fg);border-top:1px solid var(--c-line)}
-.connection-layout{display:grid;grid-template-columns:minmax(0,.9fr) minmax(420px,1.1fr);align-items:center;gap:clamp(38px,7vw,100px)}
-.connection-kicker{margin:0 0 22px;font-size:11px;letter-spacing:.22em;font-weight:600;color:var(--c-faint)}
-.connection-copy h2{margin:0 0 24px;font-size:clamp(38px,5.4vw,68px);line-height:.99;letter-spacing:-.045em;font-weight:400;max-width:9ch}
-.connection-lead{margin:0 0 18px;font-size:clamp(20px,2vw,25px);line-height:1.42;font-weight:300;max-width:26em}
-.connection-body{margin:0;max-width:34em;font-size:16px;line-height:1.75;color:var(--c-muted);font-weight:300}
+.connection-layout{display:flex;justify-content:center;align-items:center}
 .connection-graphic{position:relative;min-width:0;aspect-ratio:620/470;display:flex;align-items:center;justify-content:center;isolation:isolate}
 .connection-graphic svg{width:100%;height:auto;overflow:visible}
 .connection-lines{fill:none;stroke:var(--c-line2);stroke-width:1.25;stroke-dasharray:5 8;animation:connection-flow 18s linear infinite}
 .connection-nodes circle{fill:var(--c-bg);stroke:var(--c-fg);stroke-width:1.5}
 .connection-nodes .node-core{fill:var(--c-fg);stroke:var(--c-fg);stroke-width:5;stroke-opacity:.12}
-.connection-labels{fill:var(--c-faint);font:500 10px "IBM Plex Sans Condensed",sans-serif;letter-spacing:1.8px}
 .connection-orbit{position:absolute;z-index:-1;left:50%;top:44%;width:54%;aspect-ratio:1;border:1px solid var(--c-line);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
 .orbit-two{width:76%;opacity:.55}
 @keyframes connection-flow{to{stroke-dashoffset:-130}}
@@ -128,27 +116,18 @@ body.home-page #site-header.sitebar .sb-mega{color:var(--c-fg)}
  body.home-page #site-header.sitebar .sb-tools{color:inherit}
  .home-hero{min-height:100svh;height:100svh;padding:125px 0 100px}
  .home-hero-content{width:calc(100% - 36px)}
- .home-hero-video{object-position:58% center}
- .home-hero-shade{background:linear-gradient(90deg,rgba(5,7,12,.76),rgba(5,7,12,.32)),linear-gradient(0deg,rgba(5,7,12,.5),transparent 55%)}
  .home-hero .eyebrow{font-size:10px;letter-spacing:.16em;margin-bottom:22px;transform:translateX(5px)}
  .home-hero h1{font-size:clamp(48px,11vw,76px);max-width:10ch}
  .home-hero .hero-copy{font-size:18px;max-width:31em;margin-top:22px}
- .hero-film-toggle{right:18px;bottom:24px;padding:9px 11px}
- .hero-film-caption{left:18px;bottom:33px;font-size:8px;letter-spacing:.13em;max-width:45%;line-height:1.5}
- .connection-layout{grid-template-columns:1fr;gap:34px}
- .connection-copy h2{max-width:12ch}
+ .connection-layout{width:100%}
  .connection-graphic{width:min(100%,600px);margin:0 auto}
 }
 @media(max-width:420px){
  .home-hero h1{font-size:clamp(44px,11.5vw,58px)}
  .home-hero .eyebrow{font-size:9px;letter-spacing:.12em}
- .hero-film-caption{max-width:38%;font-size:7px}
- .connection-labels{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){
  .connection-lines{animation:none}
- .home-hero-video{display:none}
- .home-hero-shade{background:linear-gradient(115deg,#10131a,#252a34)}
 }
 
 @media(max-width:860px){html[dir=rtl] .home-hero .eyebrow{transform:translateX(-5px)}}

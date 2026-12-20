@@ -14,7 +14,7 @@ const PUBLIC_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_FILES = new Set(JSON.parse(fsSync.readFileSync(path.join(PUBLIC_DIR, 'public-files.json'), 'utf8')));
 const DIR_RULES = [
   /^previews\/[a-z0-9-]{2,30}-(d|m|t)\.webp$/,
-  /^media\/[a-z0-9][a-z0-9._-]{0,60}\.(svg|jpg|jpeg|png|webp|mp4|webm)$/,
+  /^media\/[a-z0-9][a-z0-9._-]{0,60}\.(svg|jpg|jpeg|png|webp|mp4|webm|mpd)$/,
   /^fonts\/[a-z0-9][a-z0-9.-]{0,80}\.woff2$/
 ];
 const TEMPLATES = JSON.parse(fsSync.readFileSync(path.join(PUBLIC_DIR, 'templates-data.json'), 'utf8'));
@@ -48,7 +48,8 @@ const CONTENT_TYPES = {
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
   '.mp4': 'video/mp4',
-  '.webm': 'video/webm'
+  '.webm': 'video/webm',
+  '.mpd': 'application/dash+xml'
 };
 
 // Replaces the Cloudflare static-assets binding: serves files from ./public only.

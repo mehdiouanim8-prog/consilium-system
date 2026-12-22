@@ -115,73 +115,11 @@ async function createOrder(request, env, helpers) {
   }
 }
 
-// ---- Receipt e-mail and re-usable download ("access") link ------------------------------------
-// Best effort: an e-mail problem never blocks or fails a payment. Uses the same providers as the application e-mails.
-const OWNER_NOTIFY_DEFAULT = 'consilium.consultinghq@gmail.com';
-const ACCESS_LINK_DAYS = 90;
-const RESEND_COOLDOWN_MS = 10 * 60 * 1000;
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function mailProvider(env) {
-  if (env.BREVO_API_KEY && env.BREVO_FROM_EMAIL) return 'brevo';
-  if (env.RESEND_API_KEY && env.RESEND_FROM_EMAIL) return 'resend';
-  return null;
-}
-async function sendMail(env, message) {
-  const provider = mailProvider(env);
-  if (!provider) return false;
-  let response;
-  if (provider === 'brevo') {
-    response = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST', headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ sender: { email: env.BREVO_FROM_EMAIL, name: env.BREVO_FROM_NAME || 'Consilium' }, to: [{ email: message.to }], subject: message.subject, htmlContent: message.html, textContent: message.text }),
-      signal: AbortSignal.timeout(12000)
-    });
-  } else {
-    response = await fetch('https://api.resend.com/emails', {
-      method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env.RESEND_FROM_EMAIL, to: [message.to], subject: message.subject, html: message.html, text: message.text }),
-      signal: AbortSignal.timeout(12000)
-    });
-  }
-  if (!response.ok) throw new Error(`mail provider answered ${response.status}`);
-  return true;
-}
-const moneyText = (order) => `${(Number(order.amount_cents) / 100).toFixed(2)} ${order.currency}`;
-function receiptMessage(env, order, accessToken) {
-  const link = `${appUrl(env, 'order.html')}?ref=${encodeURIComponent(order.reference)}&access=${encodeURIComponent(accessToken)}`;
-  const title = order.product_title || order.template_id;
-  const text = `Thank you for your purchase from Consilium.\n\nOrder: ${order.reference}\nWebsite: ${title}\nAmount: ${moneyText(order)}\n\nDownload your website files here:\n${link}\n\nKeep this email: the link lets you download again for ${ACCESS_LINK_DAYS} days. Do not share it.\nQuestions? Reply to this email or write to ${OWNER_NOTIFY_DEFAULT}.\n\nConsilium`;
-  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#020212"><h2 style="font-weight:500">Thank you for your purchase.</h2><p>Order <b>${escapeHtml(order.reference)}</b><br>${escapeHtml(title)}<br>${escapeHtml(moneyText(order))}</p><p><a href="${escapeHtml(link)}" style="display:inline-block;background:#020212;color:#fff;padding:14px 26px;text-decoration:none;border-radius:999px">Download your website</a></p><p style="font-size:13px;color:#555">Keep this email: the link lets you download again for ${ACCESS_LINK_DAYS} days. Do not share it.<br>Questions? Write to ${escapeHtml(OWNER_NOTIFY_DEFAULT)}.</p></div>`;
-  return { to: order.email, subject: `Your Consilium website is ready (${order.reference})`, text, html };
-}
-async function newAccessLink(env, order) {
-  const accessToken = id(32);
-  await env.DB.prepare('UPDATE orders SET access_token_hash = ?, access_sent_at = ?, updated_at = ? WHERE id = ? AND status = \'paid\'').bind(hash(accessToken), now(), now(), order.id).run();
-  return accessToken;
-}
-async function notifyPaid(env, order) {
-  try {
-    if (!mailProvider(env)) { console.warn('NOTICE: no e-mail provider configured; the buyer receives no receipt or download link by e-mail.'); return; }
-    const claimed = await env.DB.prepare("UPDATE orders SET receipt_sent_at = ? WHERE id = ? AND receipt_sent_at IS NULL").bind(now(), order.id).run();
-    if (!claimed.meta.changes) return; // already sent: exactly one receipt per order
-    try {
-      const fresh = (await getOrder(env, order.reference)) || order;
-      const accessToken = await newAccessLink(env, fresh);
-      await sendMail(env, receiptMessage(env, fresh, accessToken));
-      await sendMail(env, { to: env.ORDER_NOTIFY_EMAIL || OWNER_NOTIFY_DEFAULT, subject: `New sale: ${fresh.product_title || fresh.template_id} (${moneyText(fresh)})`, text: `Order ${fresh.reference}\nBuyer: ${fresh.full_name} <${fresh.email}>\nCompany: ${fresh.company || '-'}\nCountry: ${fresh.country || '-'}\nProvider: ${fresh.payment_provider}\nAmount: ${moneyText(fresh)}`, html: `<p>Order <b>${escapeHtml(fresh.reference)}</b><br>Buyer: ${escapeHtml(fresh.full_name)} &lt;${escapeHtml(fresh.email)}&gt;<br>Company: ${escapeHtml(fresh.company || '-')}<br>Country: ${escapeHtml(fresh.country || '-')}<br>Provider: ${escapeHtml(fresh.payment_provider)}<br>Amount: ${escapeHtml(moneyText(fresh))}</p>` }).catch((e) => console.error('Owner sale notification failed:', e.message));
-    } catch (error) {
-      console.error('Receipt e-mail failed:', error.message);
-      await env.DB.prepare('UPDATE orders SET receipt_sent_at = NULL WHERE id = ?').bind(order.id).run().catch(() => {}); // allow a later retry
-    }
-  } catch (error) { console.error('Receipt step failed:', error.message); }
-}
-
 async function markPaid(env, order, provider, providerRef, captureRef = null) {
   if (!order || order.status === 'refunded' || order.status === 'failed') return false;
   const field = provider === 'stripe' ? 'stripe_payment_intent_id' : 'provider_order_id';
   const result = await env.DB.prepare(`UPDATE orders SET status = 'paid', payment_provider = ?, ${field} = COALESCE(${field}, ?), provider_capture_id = COALESCE(provider_capture_id, ?), paid_at = COALESCE(paid_at, ?), updated_at = ? WHERE id = ? AND status NOT IN ('refunded', 'disputed', 'refund_pending')`)
     .bind(provider, providerRef || null, captureRef, now(), now(), order.id).run();
-  if (result.meta.changes > 0) void notifyPaid(env, order);
   return result.meta.changes > 0;
 }
 async function capturePaypal(request, env, helpers) {
@@ -227,38 +165,6 @@ async function claimOrder(request, env, helpers) {
   const expiry = new Date(Date.now() + 7 * 86400000).toISOString();
   await env.DB.prepare('UPDATE orders SET download_token_hash = ?, download_expires_at = ?, updated_at = ? WHERE id = ?').bind(hash(downloadToken), expiry, now(), order.id).run();
   return json({ ok: true, status: 'paid', reference: order.reference, template: order.product_title || order.template_id, downloadUrl: `/api/orders/download?token=${encodeURIComponent(downloadToken)}` });
-}
-async function accessOrder(request, env, helpers) {
-  const input = await bodyJson(request, helpers);
-  const reference = requireValue(input.reference, 'Order reference', 40);
-  const access = requireValue(input.access, 'Access link', 100);
-  const denied = Object.assign(new Error('This link is not valid or has expired. You can request a new one below.'), { status: 403, code: 'INVALID_ACCESS_LINK' });
-  const order = await getOrder(env, reference);
-  if (!order || order.status !== 'paid' || !order.access_token_hash || !safeEqual(hash(access), order.access_token_hash)) throw denied;
-  if (Date.now() - Date.parse(order.access_sent_at || 0) > ACCESS_LINK_DAYS * 86400000) throw denied;
-  const downloadToken = id(32);
-  const expiry = new Date(Date.now() + 7 * 86400000).toISOString();
-  await env.DB.prepare("UPDATE orders SET download_token_hash = ?, download_expires_at = ?, download_count = 0, updated_at = ? WHERE id = ? AND status = 'paid'").bind(hash(downloadToken), expiry, now(), order.id).run();
-  return json({ ok: true, status: 'paid', reference: order.reference, template: order.product_title || order.template_id, downloadUrl: `/api/orders/download?token=${encodeURIComponent(downloadToken)}` });
-}
-// "Lost your link?" The answer is always the same so nobody can discover which e-mails have bought something.
-async function resendAccess(request, env, helpers) {
-  const input = await bodyJson(request, helpers);
-  const email = String(input.email || '').trim().toLowerCase().slice(0, 254);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Object.assign(new Error('Enter the email address used for the order.'), { status: 400, code: 'INVALID_EMAIL' });
-  const reference = String(input.reference || '').trim().slice(0, 40);
-  try {
-    if (mailProvider(env)) {
-      const rows = (await env.DB.prepare("SELECT * FROM orders WHERE lower(email) = ? AND status = 'paid' ORDER BY paid_at DESC LIMIT 3").bind(email).all()).results || [];
-      for (const order of rows) {
-        if (reference && order.reference !== reference) continue;
-        if (order.access_sent_at && Date.now() - Date.parse(order.access_sent_at) < RESEND_COOLDOWN_MS) continue;
-        const accessToken = await newAccessLink(env, order);
-        await sendMail(env, receiptMessage(env, order, accessToken));
-      }
-    }
-  } catch (error) { console.error('Resend failed:', error.message); }
-  return json({ ok: true });
 }
 async function downloadOrder(request, env, url) {
   const token = url.searchParams.get('token') || '';
@@ -358,16 +264,6 @@ export async function handlePaymentRoutes(request, env, url, path, method, helpe
     await helpers.assertAllowedOrigin(request, env, false);
     await helpers.enforceRateLimit(request, env, 'order-claim', 20, 60 * 60);
     return claimOrder(request, env, helpers);
-  }
-  if (path === '/api/orders/access' && method === 'POST') {
-    await helpers.assertAllowedOrigin(request, env, false);
-    await helpers.enforceRateLimit(request, env, 'order-access', 20, 60 * 60);
-    return accessOrder(request, env, helpers);
-  }
-  if (path === '/api/orders/resend' && method === 'POST') {
-    await helpers.assertAllowedOrigin(request, env, true);
-    await helpers.enforceRateLimit(request, env, 'order-resend', 5, 60 * 60);
-    return resendAccess(request, env, helpers);
   }
   if (path === '/api/orders/download' && method === 'GET') {
     await helpers.enforceRateLimit(request, env, 'order-download', 10, 60 * 60);

@@ -43,12 +43,6 @@ export default {
             message: error.message
           }, error.status);
         }
-        // The commerce code throws plain errors carrying a numeric status and a code (for example 404 PRODUCT_UNAVAILABLE).
-        // Return those with their own status instead of a generic 500. Database and unexpected errors never carry both.
-        if (error && Number.isInteger(error.status) && error.status >= 400 && error.status <= 503 && error.status !== 500
-          && typeof error.code === 'string' && /^[A-Z0-9_]{3,40}$/.test(error.code)) {
-          return jsonResponse(request, env, { ok: false, code: error.code, message: String(error.message || '').slice(0, 300) }, error.status);
-        }
         console.error('Consilium API request failed:', safeErrorName(error), error && error.code ? `code=${String(error.code).slice(0, 10)}` : '', error && error.routine ? `routine=${String(error.routine).slice(0, 60)}` : '');
         return jsonResponse(request, env, {
           ok: false,
@@ -702,73 +696,13 @@ function pad(value) {
   return String(value).padStart(2, '0');
 }
 
-// Go-live self-check for the administrator: reports what is configured, never the secret values themselves.
-async function adminPreflight(request, env) {
-  const checks = [];
-  const add = (id, label, status, detail) => checks.push({ id, label, status, detail });
-  const origin = String(env.APP_ORIGIN || '');
-  add('app_origin', 'APP_ORIGIN is the final https address', /^https:\/\/(?!localhost|127\.|0\.0\.0\.0)/i.test(origin) ? 'ok' : 'fail', origin ? `Set to ${origin}` : 'Not set. Add APP_ORIGIN in Railway (for example https://yourdomain.com).');
-  const pwLength = String(env.ADMIN_PASSWORD || '').trim().length;
-  add('admin_password', 'ADMIN_PASSWORD is long enough', pwLength >= 16 ? 'ok' : (pwLength > 0 ? 'warn' : 'fail'), pwLength >= 16 ? 'At least 16 characters.' : 'Use a passphrase of 16+ characters.');
-
-  let dbOk = false;
-  try { await env.DB.prepare('SELECT 1 AS ok').first(); dbOk = true; } catch (_e) { /* reported below */ }
-  add('database', 'Database reachable', dbOk ? 'ok' : 'fail', dbOk ? 'Connected.' : 'Cannot query the database.');
-
-  let schemaOk = false, products = [];
-  if (dbOk) {
-    try {
-      const cols = await env.DB.prepare("SELECT column_name FROM information_schema.columns WHERE table_name = 'orders'").all();
-      const have = new Set((cols.results || []).map((r) => r.column_name));
-      const need = ['payment_provider', 'claim_token_hash', 'provider_session_id', 'provider_order_id', 'provider_capture_id', 'deliverable_id', 'product_title', 'refund_id', 'refunded_at', 'access_token_hash', 'access_sent_at', 'receipt_sent_at'];
-      const missing = need.filter((c) => !have.has(c));
-      const list = await env.DB.prepare('SELECT sku, deliverable_id FROM commerce_products WHERE active = TRUE').all();
-      products = list.results || [];
-      schemaOk = !missing.length && products.length > 0;
-      add('schema', 'Commerce tables and columns exist', schemaOk ? 'ok' : 'fail', schemaOk ? `${products.length} active products.` : (missing.length ? `Missing order columns: ${missing.join(', ')}` : 'No active products.'));
-    } catch (_e) { add('schema', 'Commerce tables and columns exist', 'fail', 'Commerce tables are missing. Deploy migrations 20261218_commerce_schema.sql and 20261219_order_access.sql.'); }
-  }
-  let deliverableMissing = [];
-  if (products.length && typeof env.readDeliverable === 'function') {
-    for (const p of products) { const file = await env.readDeliverable(p.deliverable_id); if (!file) deliverableMissing.push(p.sku); }
-    add('deliverables', 'Every product has a downloadable website package', deliverableMissing.length ? 'fail' : 'ok', deliverableMissing.length ? `Missing or unreadable: ${deliverableMissing.slice(0, 8).join(', ')}` : `${products.length} of ${products.length} packages build correctly.`);
-  }
-
-  const sk = String(env.STRIPE_SECRET_KEY || ''), pk = String(env.STRIPE_PUBLISHABLE_KEY || ''), wh = String(env.STRIPE_WEBHOOK_SECRET || '');
-  const skMode = /^(sk|rk)_live_/.test(sk) ? 'live' : (/^(sk|rk)_test_/.test(sk) ? 'test' : '');
-  const pkMode = /^pk_live_/.test(pk) ? 'live' : (/^pk_test_/.test(pk) ? 'test' : '');
-  const stripeComplete = Boolean(skMode && pkMode && skMode === pkMode && wh.startsWith('whsec_') && env.STRIPE_MERCHANT_ELIGIBLE === 'true');
-  let stripeDetail = 'Stripe is not configured.';
-  if (sk || pk || wh) {
-    const problems = [];
-    if (!skMode) problems.push('STRIPE_SECRET_KEY should start with sk_live_ or sk_test_ (or rk_ for a restricted key)');
-    if (!pkMode) problems.push('STRIPE_PUBLISHABLE_KEY should start with pk_live_ or pk_test_');
-    if (skMode && pkMode && skMode !== pkMode) problems.push('secret and publishable keys are from different modes (live vs test)');
-    if (!wh.startsWith('whsec_')) problems.push('STRIPE_WEBHOOK_SECRET should start with whsec_');
-    if (env.STRIPE_MERCHANT_ELIGIBLE !== 'true') problems.push('STRIPE_MERCHANT_ELIGIBLE must be true once the US company account is approved');
-    stripeDetail = problems.length ? problems.join('; ') : `Complete, ${skMode} mode.`;
-  }
-  add('stripe', 'Stripe card and wallet payments', stripeComplete ? (skMode === 'live' ? 'ok' : 'warn') : 'fail', stripeComplete && skMode === 'test' ? `${stripeDetail} Test mode: no real money moves.` : stripeDetail);
-
-  const ppComplete = Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_WEBHOOK_ID);
-  add('paypal', 'PayPal payments (optional)', ppComplete ? (env.PAYPAL_ENV === 'live' ? 'ok' : 'warn') : 'warn', ppComplete ? `Complete, ${env.PAYPAL_ENV} mode.` : 'Not configured (optional).');
-  const emailOk = Boolean((env.BREVO_API_KEY && env.BREVO_FROM_EMAIL) || (env.RESEND_API_KEY && env.RESEND_FROM_EMAIL));
-  add('email', 'Email provider for notifications', emailOk ? 'ok' : 'warn', emailOk ? 'Configured.' : 'Not configured: notifications are recorded as FAILED. Set BREVO_* or RESEND_*.');
-
-  const blocking = ['app_origin', 'admin_password', 'database', 'schema', 'deliverables'];
-  const baseOk = blocking.every((id) => { const c = checks.find((x) => x.id === id); return !c || c.status === 'ok'; });
-  const liveProvider = (stripeComplete && skMode === 'live') || (ppComplete && env.PAYPAL_ENV === 'live');
-  return jsonResponse(request, env, { ok: true, readyForRealPayments: Boolean(baseOk && liveProvider), checks });
-}
-
 async function handleAdminLogin(request, env) {
   if (!env.ADMIN_PASSWORD) {
     throw new HttpError(503, 'ADMIN_NOT_CONFIGURED', 'Administrator access has not been configured. Set the ADMIN_PASSWORD environment variable first.');
   }
   const body = await readJson(request);
-  // Spaces at either end are ignored on both sides: a pasted or typed password with a stray space still works.
-  const password = typeof body.password === 'string' ? body.password.trim() : '';
-  if (!password || password.length > 256 || !constantTimeEqual(password, String(env.ADMIN_PASSWORD).trim())) {
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (!password || password.length > 256 || !constantTimeEqual(password, env.ADMIN_PASSWORD)) {
     throw new HttpError(401, 'INVALID_CREDENTIALS', 'The administrator password is incorrect.');
   }
 
@@ -846,10 +780,6 @@ async function handleAdminLogout(request, env) {
 async function handleAdminRoutes(request, env, url, path, method, session) {
   const command = await handleCommand(request, env, url, path, method);
   if (command) return command;
-  if (path === '/api/admin/preflight' && method === 'GET') {
-    await enforceRateLimit(request, env, 'admin-read', 180, 60);
-    return adminPreflight(request, env);
-  }
   if (path === '/api/admin/orders' && method === 'GET') {
     await enforceRateLimit(request, env, 'admin-read', 180, 60);
     return listOrders(request, env, url, { jsonResponse, clampInteger });

@@ -21,6 +21,15 @@
  <div class="ref" id="o-ref" hidden><span data-i18n="pay.reference">Reference</span><b id="o-refval"></b></div>
  <a class="btn" id="o-download" href="#" hidden data-i18n="pay.download">Download your website</a>
  <p id="o-expires" hidden style="font-size:15px;margin-top:18px" data-i18n="pay.expires">This link is valid for 7 days and up to 5 downloads.</p>
+ <section class="resend" aria-labelledby="rs-h">
+  <h2 id="rs-h" data-i18n="pay.lost">Lost your download link?</h2>
+  <p data-i18n="pay.resendLead">Enter the email you used for the order. If a paid order exists, we will send a new link.</p>
+  <form id="resend-form" novalidate>
+   <div class="field"><label for="rs-email" data-i18n="pay.email">Email address</label><input id="rs-email" type="email" autocomplete="email" maxlength="254" required></div>
+   <button class="btn" type="submit" data-i18n="pay.resendButton">Email me my download link</button>
+   <p class="err" id="rs-msg" role="status" aria-live="polite" hidden></p>
+  </form>
+ </section>
 </div>
 </main>
 <footer class="site-foot"><div class="wrap"><span>© 2026 Consilium</span><span class="pol"><a href="privacy-policy.html" data-i18n="nav.privacy">Privacy Policy</a> · <a href="terms-of-use.html" data-i18n="nav.terms">Terms of Use</a></span></div></footer>

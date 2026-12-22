@@ -7,6 +7,7 @@ import { createPool, wrapPool, runMigrations } from './db.js';
 
 import fsSync from 'node:fs';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 
 const PUBLIC_DIR = path.dirname(fileURLToPath(import.meta.url));
 // Only the files listed in public-files.json (plus the few asset folders below) are ever served.
@@ -23,14 +24,76 @@ const COMMERCE_CATALOG = JSON.parse(fsSync.readFileSync(path.join(PUBLIC_DIR, 'p
 const PRODUCT_CATALOG = Array.isArray(COMMERCE_CATALOG.products) ? COMMERCE_CATALOG.products : [];
 let DELIVERY_MANIFEST = {};
 try { DELIVERY_MANIFEST = JSON.parse(fsSync.readFileSync(path.join(PUBLIC_DIR, 'deliverables', 'manifest.json'), 'utf8')); } catch (_e) { /* no deliverables yet */ }
+// ---- Delivery of purchased websites -----------------------------------------------------------
+// A purchase delivers deliverables/<id>.zip when that file exists (checksum-verified against the manifest).
+// If the website sits in deliverables/<id>/ as a plain folder instead (for example after being extracted on
+// GitHub), the server builds the zip itself, deterministically, from that folder.
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n += 1) { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(buffer) { let c = 0xffffffff; for (let i = 0; i < buffer.length; i += 1) c = CRC_TABLE[(c ^ buffer[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+const MAX_ZIP_FILES = 2000;
+const MAX_ZIP_BYTES = 60 * 1024 * 1024;
+async function zipDirectory(dir, rootName) {
+  const files = [];
+  const walk = async (current, rel) => {
+    const items = (await fs.readdir(current, { withFileTypes: true })).sort((a, b) => (a.name < b.name ? -1 : 1));
+    for (const item of items) {
+      if (item.isSymbolicLink() || item.name.startsWith('.')) continue;
+      const full = path.join(current, item.name);
+      const relative = rel ? `${rel}/${item.name}` : item.name;
+      if (item.isDirectory()) await walk(full, relative);
+      else if (item.isFile()) files.push({ full, name: `${rootName}/${relative}` });
+      if (files.length > MAX_ZIP_FILES) throw new Error('too many files');
+    }
+  };
+  await walk(dir, '');
+  if (!files.length) return null;
+  const dosTime = 0, dosDate = ((2026 - 1980) << 9) | (1 << 5) | 1; // fixed timestamp: identical bytes every time
+  const locals = [], centrals = [];
+  let offset = 0, total = 0;
+  for (const file of files) {
+    const data = await fs.readFile(file.full);
+    total += data.length;
+    if (total > MAX_ZIP_BYTES) throw new Error('too large');
+    const packed = zlib.deflateRawSync(data, { level: 9 });
+    const useDeflate = packed.length < data.length;
+    const body = useDeflate ? packed : data;
+    const name = Buffer.from(file.name, 'utf8');
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6); local.writeUInt16LE(useDeflate ? 8 : 0, 8);
+    local.writeUInt16LE(dosTime, 10); local.writeUInt16LE(dosDate, 12); local.writeUInt32LE(crc, 14); local.writeUInt32LE(body.length, 18); local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(name.length, 26); local.writeUInt16LE(0, 28);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6); central.writeUInt16LE(0x0800, 8); central.writeUInt16LE(useDeflate ? 8 : 0, 10);
+    central.writeUInt16LE(dosTime, 12); central.writeUInt16LE(dosDate, 14); central.writeUInt32LE(crc, 16); central.writeUInt32LE(body.length, 20); central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(name.length, 28); central.writeUInt32LE(offset, 42);
+    locals.push(local, name, body); centrals.push(central, name);
+    offset += local.length + name.length + body.length;
+  }
+  const centralBuffer = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(centralBuffer.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, centralBuffer, end]);
+}
+const FOLDER_ZIPS = new Map();
 async function readDeliverable(id) {
-  if (!/^[a-z0-9-]{2,30}$/.test(String(id)) || !DELIVERY_MANIFEST[id]) return null;
+  if (!/^[a-z0-9-]{2,30}$/.test(String(id)) || !Object.prototype.hasOwnProperty.call(DELIVERY_MANIFEST, id)) return null;
   try {
-    const file = await fs.readFile(path.join(PUBLIC_DIR, 'deliverables', `${id}.zip`));
-    // Refuse to deliver a file that no longer matches what was built and recorded.
-    if (crypto.createHash('sha256').update(file).digest('hex') !== DELIVERY_MANIFEST[id].sha256) { console.error('Deliverable checksum mismatch:', id); return null; }
-    return file;
-  } catch (_e) { return null; }
+    const zipCandidate = path.join(PUBLIC_DIR, 'deliverables', `${id}.zip`);
+    const zipPath = fsSync.existsSync(zipCandidate) ? zipCandidate : null;
+    if (zipPath && DELIVERY_MANIFEST[id]) {
+      const file = await fs.readFile(zipPath);
+      // Refuse to deliver a file that no longer matches what was built and recorded.
+      if (crypto.createHash('sha256').update(file).digest('hex') !== DELIVERY_MANIFEST[id].sha256) { console.error('Deliverable checksum mismatch:', id); return null; }
+      return file;
+    }
+    const dir = path.join(PUBLIC_DIR, 'deliverables', id);
+    if (fsSync.existsSync(dir) && fsSync.statSync(dir).isDirectory()) {
+      if (!FOLDER_ZIPS.has(id)) FOLDER_ZIPS.set(id, await zipDirectory(dir, id));
+      return FOLDER_ZIPS.get(id);
+    }
+  } catch (error) { console.error('Deliverable error:', id, error && error.message); }
+  return null;
 }
 const MAX_BODY_BYTES = 64 * 1024;
 

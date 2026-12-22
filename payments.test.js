@@ -41,13 +41,20 @@ test('Stripe webhook signature rejects tampering, wrong secrets and stale timest
   assert.equal(verifyStripeSignature(raw, '', secret), false);
 });
 
-test('each configured digital product has a checksum-matching private ZIP', () => {
+test('each configured digital product has a deliverable: a checksum-matching private ZIP, or a complete folder', () => {
   for (const product of catalog.products) {
-    const file = new URL(`./deliverables/${product.deliverable_id}.zip`, import.meta.url);
-    const bytes = fs.readFileSync(file);
-    const expected = manifest[product.deliverable_id];
-    assert.equal(bytes.length, expected.bytes);
-    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), expected.sha256);
+    const zip = new URL(`./deliverables/${product.deliverable_id}.zip`, import.meta.url);
+    if (fs.existsSync(zip)) {
+      const bytes = fs.readFileSync(zip);
+      const expected = manifest[product.deliverable_id];
+      assert.equal(bytes.length, expected.bytes);
+      assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), expected.sha256);
+    } else {
+      // The server builds the purchase ZIP from the folder (see readDeliverable in index.js).
+      for (const required of ['index.html', 'server.js', 'package.json', 'README.md', 'assets/styles.css', 'assets/hero.jpg']) {
+        assert.ok(fs.existsSync(new URL(`./deliverables/${product.deliverable_id}/${required}`, import.meta.url)), `${product.deliverable_id}/${required} is missing`);
+      }
+    }
   }
 });
 
